@@ -1,0 +1,10 @@
+# Downloaded PEGELONLINE source exports (regenerate or obtain separately).
+pegelonline-*.csv
+nutzungsbedingungen.txt
+zeitreiheninformation.txt
+
+# Generated chart data.
+weekly_data.json
+
+# Temporary files created during atomic weekly-data generation.
+.weekly_data.json.*.tmp

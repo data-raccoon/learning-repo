@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rhine Discharge — Weekly Time Series</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .chart-container {
+            position: relative;
+            height: 600px;
+            margin: 20px 0;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            text-align: center;
+            min-width: 150px;
+            margin: 10px;
+        }
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2196F3;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+        .status {
+            display: none;
+            margin: 20px 0;
+            padding: 12px 16px;
+            color: #842029;
+            background: #f8d7da;
+            border: 1px solid #f5c2c7;
+            border-radius: 5px;
+        }
+        .status.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Rhine Discharge — Weekly Time Series (2000–2026)</h1>
+        <p>Each point is the arithmetic mean of all available 15-minute discharge measurements for a Monday–Sunday calendar week at Cologne. The first and latest weeks may be partial when the source data does not cover all seven days. The orange overlay is the trailing 200-calendar-day average of these weekly means.</p>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="total-weeks">-</div>
+                <div class="stat-label">Weekly Averages</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="max-value">-</div>
+                <div class="stat-label">Maximum (m³/s)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="min-value">-</div>
+                <div class="stat-label">Minimum (m³/s)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="current-value">-</div>
+                <div class="stat-label">Latest (m³/s)</div>
+            </div>
+        </div>
+
+        <div class="status" id="status" role="alert" aria-live="polite"></div>
+
+        <div class="chart-container">
+            <canvas id="pegelChart" aria-label="Weekly mean Rhine discharge at Cologne from 2000 to 2026 with a trailing 200-day average" role="img"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const statusElement = document.getElementById('status');
+        const numberFormatter = new Intl.NumberFormat('en');
+
+        fetch('./weekly_data.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Data request failed (${response.status} ${response.statusText})`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error('The data file contains no weekly observations.');
+                }
+
+                const observations = data
+                    .map(item => ({ x: item.week_start, y: Number(item.value) }))
+                    .filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.x) && Number.isFinite(item.y))
+                    .sort((a, b) => a.x.localeCompare(b.x));
+
+                if (observations.length !== data.length) {
+                    throw new Error('The data file contains an invalid date or discharge value.');
+                }
+
+                document.getElementById('total-weeks').textContent = numberFormatter.format(observations.length);
+
+                const values = observations.map(item => item.y);
+                const maxValue = Math.max(...values);
+                const minValue = Math.min(...values);
+                const currentValue = observations[observations.length - 1].y;
+
+                const averageWindowMs = 200 * 24 * 60 * 60 * 1000;
+                let windowStart = 0;
+                let windowSum = 0;
+                const movingAverage = observations.map((item, index) => {
+                    const currentDate = Date.parse(`${item.x}T00:00:00Z`);
+                    windowSum += item.y;
+
+                    while (
+                        windowStart < index &&
+                        Date.parse(`${observations[windowStart].x}T00:00:00Z`) < currentDate - averageWindowMs
+                    ) {
+                        windowSum -= observations[windowStart].y;
+                        windowStart += 1;
+                    }
+
+                    return { x: item.x, y: windowSum / (index - windowStart + 1) };
+                });
+
+                document.getElementById('max-value').textContent = numberFormatter.format(maxValue);
+                document.getElementById('min-value').textContent = numberFormatter.format(minValue);
+                document.getElementById('current-value').textContent = numberFormatter.format(currentValue);
+
+                const ctx = document.getElementById('pegelChart').getContext('2d');
+
+                Chart.defaults.font.family = 'Arial, sans-serif';
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [{
+                            label: 'Weekly mean discharge (m³/s)',
+                            data: observations,
+                            borderColor: 'rgb(33, 150, 243)',
+                            backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.1
+                        }, {
+                            label: 'Trailing 200-day average',
+                            data: movingAverage,
+                            borderColor: 'rgb(230, 126, 34)',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2.5,
+                            pointRadius: 0,
+                            tension: 0.2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'year',
+                                    displayFormats: {
+                                        year: 'yyyy'
+                                    },
+                                    tooltipFormat: 'MMM d, yyyy'
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Date (weekly)'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Discharge (m³/s)'
+                                },
+                                beginAtZero: false,
+                                ticks: {
+                                    callback: value => numberFormatter.format(value)
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const value = numberFormatter.format(Math.round(context.parsed.y));
+                                        return context.datasetIndex === 0
+                                            ? `Weekly mean: ${value} m³/s`
+                                            : `200-day average: ${value} m³/s`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => {
+                console.error(error);
+                statusElement.textContent = window.location.protocol === 'file:'
+                    ? 'The data cannot be loaded directly from a file. Run start-server.ps1 and open http://localhost:8000/weekly_chart.html.'
+                    : `Unable to display the chart: ${error.message}`;
+                statusElement.classList.add('visible');
+            });
+    </script>
+</body>
+</html>
