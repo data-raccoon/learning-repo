@@ -1,0 +1,34 @@
+# Downloaded videos and extracted clips
+*.mp4
+*.m4a
+*.mkv
+*.mov
+*.webm
+*.wav
+*.mp3
+*.aac
+*.flac
+clip.*
+
+# Python bytecode and test/tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local environments and configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
