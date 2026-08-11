@@ -13,7 +13,7 @@
 
 ## Vocabulary
 
-- A model is an inference engine such as Medium or Devstral.
+- A model is an inference engine selected by the human controller.
 - An agent definition is inert role and authority text stored in an agent pack.
 - A skill is a reusable procedure stored in an agent pack or exposed through an
   IDE adapter.
@@ -52,15 +52,14 @@
   meaningful domain boundary, not arbitrary token-sized fragments.
 - Never widen a worker's target to compensate for an incomplete file list.
 - Select the model profile explicitly; automatic routing and model substitution
-  are disabled. Use `mistral-medium-3.5` for task definition, planning,
-  architecture, and review, and `devstral-small` for coding.
+  are disabled. Use the architecture profile for planning, task definition,
+  architecture, and review, and the coding profile for implementation.
 - Route both profiles through the same bounded read/write/`limited_bash` Vibe
   worker. There is no public `invoke` command.
-- Treat planning as a write task: require Medium to save the proposal or task
+- Treat planning as a write task: require the architecture profile to save the proposal or task
   definition to an exact artifact path instead of returning it only in chat.
-- Skip Medium when a controller-approved implementation-ready task already
-  exists. Medium must ground every architectural claim in named current APIs;
-  Devstral must reuse those APIs rather than duplicate their behavior.
+- Skip the architecture profile when a controller-approved implementation-ready task already
+  exists. The architecture profile must ground every claim in named current APIs.
 - Use v2 tasks only. Run `preflight`, then the fail-fast `run` command, which
   performs `pack`, `route`, `accept`, `snapshot`, `execute`, and baseline gate
   internally. Regenerate old tasks instead of adapting v1 evidence.
@@ -103,6 +102,6 @@ Python interpreter for all scripts: `& "$env:USERPROFILE\.venvs\all\Scripts\pyth
 ```powershell
 # model-execution-harness/core/ — after changing the default harness or its skill
 & "$env:USERPROFILE\.venvs\all\Scripts\python.exe" -m unittest discover -s model-execution-harness\core\tests -v
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" model-execution-harness\core\harness.py inventory
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" model-execution-harness\core\harness.py status initiatives\mc-mod-core --repo .
 
 ```

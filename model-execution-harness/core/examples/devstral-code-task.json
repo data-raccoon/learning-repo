@@ -15,10 +15,10 @@
     "packet_chars": 60000,
     "output_chars": 8000,
     "model_context_tokens": 160000,
-    "model_session_tokens": 800000,
+    "model_session_tokens": 456000,
     "model_output_tokens": 100000,
     "model_timeout_seconds": 1800,
-    "max_tool_calls": 60,
+    "max_tool_calls": 20,
     "max_verifiers": 1,
     "verifier_timeout_seconds": 180
   },

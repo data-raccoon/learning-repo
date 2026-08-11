@@ -1,0 +1,48 @@
+{
+  "v": 3,
+  "id": "example-initiative",
+  "tasks": [
+    {
+      "id": "example-medium-plan",
+      "state": "ready",
+      "task": {
+        "v": 2,
+        "id": "example-medium-plan",
+        "kind": "planning",
+        "depends_on": [],
+        "goal": "Write a bounded planning artifact.",
+        "target": "initiatives/example-initiative",
+        "model": {
+          "profile": "devstral-small",
+          "capability": "planning",
+          "importance": "high"
+        },
+        "context": [
+          {"path": "README.md"}
+        ],
+        "write_roots": ["docs/PLAN.md"],
+        "allowed_commands": [],
+        "done": ["docs/PLAN.md contains the approved implementation plan."],
+        "forbidden": ["Do not implement production code."],
+        "limits": {
+          "packet_chars": 50000,
+          "output_chars": 16000,
+          "model_context_tokens": 100000,
+          "model_session_tokens": 200000,
+          "model_output_tokens": 8192,
+          "model_timeout_seconds": 1800,
+          "max_tool_calls": 20,
+          "max_verifiers": 1,
+          "verifier_timeout_seconds": 300
+        },
+        "verifiers": [
+          {
+            "id": "project-plan-contract",
+            "argv": ["project-owned-verifier", "docs/PLAN.md"]
+          }
+        ]
+      },
+      "blocked": null
+    }
+  ]
+}

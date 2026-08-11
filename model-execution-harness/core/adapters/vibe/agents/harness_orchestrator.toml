@@ -3,7 +3,7 @@ display_name = "Harness Orchestrator"
 description = "Supervised controller for bounded model-execution-harness v2 tasks."
 safety = "safe"
 system_prompt_id = "harness_orchestrator"
-enabled_tools = ["read_file", "grep", "write_file", "edit", "bash", "ask_user_question"]
+enabled_tools = ["read_file", "grep", "write_file", "edit", "git_bash", "git_bash_output", "ask_user_question"]
 
 [tools.read_file]
 permission = "always"
@@ -17,8 +17,11 @@ permission = "ask"
 [tools.edit]
 permission = "ask"
 
-[tools.bash]
+[tools.git_bash]
 permission = "ask"
+
+[tools.git_bash_output]
+permission = "always"
 
 [tools.ask_user_question]
 permission = "always"

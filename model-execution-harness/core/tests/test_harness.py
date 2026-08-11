@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import json
@@ -57,7 +57,7 @@ class HarnessTests(unittest.TestCase):
                 "packet_chars": 4000,
                 "output_chars": 4000,
                 "model_context_tokens": 4096,
-                "model_session_tokens": 300000,
+                "model_session_tokens": 240000,
                 "model_output_tokens": 256,
                 "model_timeout_seconds": 30,
                 "max_tool_calls": 24,
@@ -155,6 +155,41 @@ class HarnessTests(unittest.TestCase):
         self.task["limits"]["model_session_tokens"] = 2048
         write_json(self.task_path, self.task)
         with self.assertRaisesRegex(harness.Rejected, "must cover"):
+            harness.command_pack(self.task_path, self.packet_path, self.repo)
+
+    def test_task_rejects_large_session_and_turn_budgets(self) -> None:
+        self.task["limits"]["model_session_tokens"] = 456001
+        write_json(self.task_path, self.task)
+        with self.assertRaisesRegex(harness.Rejected, "model_session_tokens"):
+            harness.command_pack(self.task_path, self.packet_path, self.repo)
+        self.task["limits"]["model_session_tokens"] = 456000
+        self.task["limits"]["max_tool_calls"] = 25
+        write_json(self.task_path, self.task)
+        with self.assertRaisesRegex(harness.Rejected, "max_tool_calls"):
+            harness.command_pack(self.task_path, self.packet_path, self.repo)
+
+    def test_task_rejects_duplicate_agents_context(self) -> None:
+        (self.target / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        self.task["context"] = [{"path": "AGENTS.md"}]
+        write_json(self.task_path, self.task)
+        with self.assertRaisesRegex(harness.Rejected, "injected by Vibe"):
+            harness.command_pack(self.task_path, self.packet_path, self.repo)
+
+    def test_task_rejects_too_many_or_too_large_context_references(self) -> None:
+        for index in range(13):
+            (self.target / f"context-{index}.txt").write_text("x\n", encoding="utf-8")
+        self.task["context"] = [
+            {"path": f"context-{index}.txt"} for index in range(13)
+        ]
+        write_json(self.task_path, self.task)
+        with self.assertRaisesRegex(harness.Rejected, "1..12"):
+            harness.command_pack(self.task_path, self.packet_path, self.repo)
+
+        large = self.target / "large.txt"
+        large.write_text("x" * 80001, encoding="utf-8")
+        self.task["context"] = [{"path": "large.txt"}]
+        write_json(self.task_path, self.task)
+        with self.assertRaisesRegex(harness.Rejected, "worker-read budget"):
             harness.command_pack(self.task_path, self.packet_path, self.repo)
 
     def test_pack_caps_the_complete_packet(self) -> None:
@@ -352,7 +387,7 @@ class HarnessTests(unittest.TestCase):
         self, select_model, run_worker
     ) -> None:
         self.task["model"] = {
-            "profile": "mistral-medium-3.5",
+            "profile": "devstral-small",
             "capability": "planning",
             "importance": "normal",
         }
@@ -368,9 +403,9 @@ class HarnessTests(unittest.TestCase):
         trajectory = self.repo / "trajectory.json"
         select_model.return_value = (
             SimpleNamespace(
-                id="mistral-medium-3.5",
+                id="devstral-small",
                 provider="mistral-vibe",
-                model="mistral-medium-3.5",
+                model="devstral-small",
             ),
             {},
         )
@@ -389,7 +424,7 @@ class HarnessTests(unittest.TestCase):
                 "context_window_tokens": 4096,
                 "session_token_budget": 16384,
                 "compaction_threshold_tokens": 4096,
-                "attestation": {"expected_model": "mistral-medium-3.5", "matched": True},
+                "attestation": {"expected_model": "devstral-small", "matched": True},
             }
 
         run_worker.side_effect = execute
@@ -624,6 +659,8 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(1, output["worker_test_commands"])
         self.assertEqual(1, output["independent_verifiers"])
         self.assertEqual(0, output["context_references"])
+        self.assertEqual(0, output["referenced_source_chars"])
+        self.assertGreater(output["context_source_chars"], 0)
         self.assertEqual("passed", output["runtime_check"]["status"])
 
     def test_preflight_rejects_directory_write_root(self) -> None:
@@ -837,6 +874,94 @@ class HarnessTests(unittest.TestCase):
         updated = harness.read_json(manifest_path)
         self.assertEqual("ready", updated["tasks"][0]["state"])
         self.assertIsNone(updated["tasks"][0]["blocked"])
+
+    def test_v3_token_limit_retry_requires_a_changed_task_shape(self) -> None:
+        manifest_path = self.target / "orchestration.json"
+        blocked = harness.TOKEN_LIMIT_PREFIX + harness.retry_shape_digest(self.task)
+        manifest = {
+            "v": 3,
+            "id": "initiative-1",
+            "tasks": [{
+                "id": self.task["id"],
+                "state": "blocked",
+                "task": self.task,
+                "blocked": blocked,
+            }],
+        }
+        write_json(manifest_path, manifest)
+        manifest["tasks"][0]["task"]["limits"]["model_session_tokens"] = 239999
+        write_json(manifest_path, manifest)
+        with self.assertRaisesRegex(harness.Rejected, "budget-only retries"):
+            harness.command_approve(self.target, self.task["id"], self.repo)
+
+        manifest["tasks"][0]["task"]["context"] = [
+            {"path": "input.txt", "start": 1, "end": 2}
+        ]
+        write_json(manifest_path, manifest)
+        approved = harness.command_approve(self.target, self.task["id"], self.repo)
+        self.assertEqual("approved", approved["status"])
+
+    def test_v3_rejects_unknown_dependency(self) -> None:
+        self.task["depends_on"] = ["missing-task"]
+        write_json(
+            self.target / "orchestration.json",
+            {
+                "v": 3,
+                "id": "initiative-1",
+                "tasks": [{
+                    "id": self.task["id"],
+                    "state": "ready",
+                    "task": self.task,
+                    "blocked": None,
+                }],
+            },
+        )
+        with self.assertRaisesRegex(harness.Rejected, "unknown dependencies: missing-task"):
+            harness.command_status(self.target, self.repo)
+
+    def test_v3_rejects_dependency_cycle(self) -> None:
+        first = json.loads(json.dumps(self.task))
+        first["id"] = "first"
+        first["depends_on"] = ["second"]
+        second = json.loads(json.dumps(self.task))
+        second["id"] = "second"
+        second["depends_on"] = ["first"]
+        write_json(
+            self.target / "orchestration.json",
+            {
+                "v": 3,
+                "id": "initiative-1",
+                "tasks": [
+                    {"id": "first", "state": "ready", "task": first, "blocked": None},
+                    {"id": "second", "state": "ready", "task": second, "blocked": None},
+                ],
+            },
+        )
+        with self.assertRaisesRegex(
+            harness.Rejected, "dependency cycle: first -> second -> first"
+        ):
+            harness.command_status(self.target, self.repo)
+
+    def test_v3_schema_publishes_exact_entry_contract(self) -> None:
+        schema = harness.read_json(HERE / "orchestration.schema.json")
+        entry = schema["properties"]["tasks"]["items"]
+        self.assertFalse(entry["additionalProperties"])
+        self.assertEqual({"id", "state", "task", "blocked"}, set(entry["required"]))
+        self.assertEqual(
+            ["ready", "completed", "blocked"],
+            entry["properties"]["state"]["enum"],
+        )
+        self.assertEqual("task.schema.json", entry["properties"]["task"]["$ref"])
+        example = harness.read_json(HERE / "examples" / "orchestration.json")
+        self.assertEqual({"v", "id", "tasks"}, set(example))
+        self.assertEqual(
+            {"id", "state", "task", "blocked"}, set(example["tasks"][0])
+        )
+        task_schema = harness.read_json(HERE / "task.schema.json")
+        self.assertEqual(12, task_schema["properties"]["context"]["maxItems"])
+        limits = task_schema["properties"]["limits"]["properties"]
+        self.assertEqual(456000, limits["model_session_tokens"]["maximum"])
+        self.assertEqual(24, limits["max_tool_calls"]["maximum"])
 
 
 if __name__ == "__main__":

@@ -19,16 +19,19 @@ Create only v2 task artifacts. Each task must have one target directory,
 non-overlapping exact-file write roots, ordered target-local context references,
 a human-selected registered profile, explicit worker-loop command argv vectors,
 independent verifiers, hard limits, and a compact authoritative brief.
+Do not list `AGENTS.md` as context because the Vibe runtime injects applicable
+instructions. Keep context within 12 references and 80,000 aggregate source
+characters. Tasks may use at most 240,000 cumulative tokens and 24 tool turns.
 
-Use the architecture/reasoning profile for durable planning, task definition,
-architecture, and review artifacts. Use the coding profile only for an approved
-implementation-ready contract. Planning is a write task: the planning artifact
+Use the architecture profile for planning, task definition, architecture, and review.
+Use the coding profile for implementation. Planning is a write task: the planning artifact Planning is a write task: the planning artifact
 must have an exact destination path.
 
 ## Lifecycle and evidence
 
-For every task, run `preflight` and then the fail-fast `run` lifecycle. Do not
-run a provider-specific execution command directly. Inspect the compact result,
+For every initiative task, use the v3 controller's fail-fast `run` lifecycle;
+it performs preflight, execution, and gating internally. Do not run a
+provider-specific execution command directly. Inspect the compact result,
 complete-diff audit, and independent verifier results before materializing or
 running dependent work. A model's final message is not evidence.
 
@@ -36,6 +39,9 @@ Keep trajectories, acknowledgements, baselines, and results outside the target.
 Read a complete trajectory only for narrow failure diagnosis. A failed gate,
 unresolved authority conflict, or unclear target stops progression until the
 human provides direction.
+
+After a token-limit failure, correct or reduce task context, scope, or tools.
+Reject any retry that changes only budgets or turn limits.
 
 ## Tool semantics
 
@@ -50,6 +56,9 @@ semantics:
   or command allowlists.
 - Invoke worker-loop commands only as declared argv vectors. Do not synthesize
   a shell program, pipeline, redirect, or command chain.
+- Use `edit` for small changes to existing files, `replace_file` for complete
+  existing-file replacement, `write_file` only for new files, and
+  `limited_bash` only for an exact admitted argv vector.
 - Do not alter credentials, model admission, user configuration, runtime logs,
   or process state.
 

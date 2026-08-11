@@ -1,132 +1,121 @@
 # Mana Core - Product Document
 
-## Audience and Player Promise
+## Audience and Developer Promise
 
 **Target Audience:**
 - Mod developers creating magic-themed mods
-- Technical players building custom magic systems
-- Modpack creators integrating magic mechanics
+- Technical integrators building mana-based systems
+- Library consumers needing positional resource management
 
-**Player Promise:**
-Mana Core provides a foundational positional mana resource system that enables mods to implement magic mechanics with gradient-based mana flow, gathering, and storage. It handles the complex calculations on the server while providing client-side visualization for players and developers to build upon.
+**Developer Promise:**
+Mana Core is a pure-Java positional mana resource library that enables mod developers to implement magic mechanics with gradient-based mana flow, gathering, and storage calculations. The core library contains no Minecraft or Fabric dependencies and is designed for server-authoritative integration by mod authors. Future Fabric integration will bind this library to Minecraft worlds.
 
 ## Core Loop
 
-1. **Mana Exists:** Mana values are maintained at every 3D coordinate in the world
-2. **Mana Flows:** Mana automatically moves along gradients from high to low concentration
-3. **Mana Gathered:** Consumer blocks and entities collect mana from spherical regions around them
-4. **Mana Stored:** Collected mana is stored in finite-capacity containers
-5. **Mana Used:** Stored mana powers spells, crafting, or other mod-defined effects
-6. **Mana Created:** Creator blocks and events inject new mana into the system
+1. **Mana Exists:** Mana values are maintained at every 3D coordinate via sparse chunk storage
+2. **Mana Flows:** Mana moves along gradients from high to low concentration using deterministic calculation
+3. **Mana Gathered:** Consumers collect mana from spherical regions around coordinate centers
+4. **Mana Stored:** Collected mana can be managed in finite-capacity logical containers
+5. **Mana Created:** Creators inject new mana into the system at specified positions
+6. **API Access:** Mod developers integrate via the public facade and type interfaces
 
-## Controls and Feedback
+## API Interface
 
-**Controls:**
-- Primary input: None (automatic system)
-- Configuration: JSON config files for flow rates, sphere radii
-- Commands: `/mana debug` - shows mana values at player position
+**Public API:**
+- `com.manacore.core.api.ManaAPI`: World-scoped facade for mana storage, flow, and gathering operations
+- `com.manacore.core.api.types.ManaConsumer`: Interface for entities/blocks that consume mana
+- `com.manacore.core.api.types.ManaCreator`: Interface for entities/blocks that create mana
+- `com.manacore.core.api.types.ManaStorage`: Interface for entities/blocks that store mana
+- `com.manacore.core.api.events.ManaFlowEvent`, `ManaGatherEvent`, `ManaStoreEvent`: Event records for mana operations
+- `com.manacore.core.config.ManaConfig`: Immutable configuration for flow parameters
 
-**Feedback:**
-- **Visual:** Particle effects showing mana flow direction and intensity
-- **Visual:** Color-coded block overlays indicating mana density
-- **Text:** Debug output showing numeric mana values
-- **Text:** Chat messages for significant mana events (configurable)
+**Core Utilities:**
+- `com.manacore.core.storage.ChunkManaMap`: Sparse chunk-based positional storage
+- `com.manacore.core.storage.ManaCoordinates`: Coordinate and chunk calculation utilities
+- `com.manacore.core.flow.FlowEngine`: Gradient-based mana transfer logic
+- `com.manacore.core.flow.GradientCalculator`: Direction and magnitude calculation
+- `com.manacore.core.gather.SphericalGatherer`: Spherical region mana collection
+- `com.manacore.core.ManaMath`: Safe mana arithmetic with validation
 
-## Progression, Failure, and Restart
+## Behavior and Error Handling
 
-**Progression:**
-- Mod developers integrate Mana Core API into their mods
-- Players experience mana mechanics through integrated mods
-- System scales with world size and entity count
+**Valid Inputs:**
+- Coordinates: Any integer (including negative)
+- Mana values: Non-negative finite doubles
+- Radii: Non-negative integers (gathering/injection)
+- Transfer amounts: Positive finite doubles
 
-**Failure:**
-- Invalid coordinates or missing world: Logs error, continues operation
-- Overflow storage: Mana is discarded with warning
-- Negative mana: Clamped to zero with audit log
+**Invalid Input Handling:**
+- Invalid coordinates: Return zero or no-op, no exceptions
+- Negative mana values: Clamped to zero, removed from storage
+- Non-finite values (NaN, Infinity): Treated as invalid, removed from storage
+- Negative radius: Returns zero (no gathering)
+- Zero or non-finite transfer: Returns zero (no flow)
 
-**Restart/Recovery:**
-- Mana state is NOT persisted across world restarts (v1 limitation - see Out of Scope)
-- System recalculates from scratch on world load
-- Future versions may add persistence
+**Storage Behavior:**
+- Sparse storage: Only non-zero mana values consume memory
+- Non-positive values: Automatically removed to maintain sparsity
+- Overflow: Clamped to Double.MAX_VALUE
+- Concurrency: Synchronized facade methods for thread safety
 
-## MVP Content
+## Scope and Exclusions
 
-### Core Features
-- Positional mana storage at 3D coordinates (chunk-based sparse storage)
-- Gradient-based mana flow calculation on server tick
-- Spherical mana gathering for consumers (configurable radius >= 1)
-- Spherical mana injection for creators (configurable radius >= 1)
-- Finite mana storage for blocks and entities
-- Client-side visualization: particle flow indicators
-- Client-side visualization: mana density overlay on blocks
-- Example consumer block: Mana Collector
-- Example creator block: Mana Generator
-- Example storage entity: Mana Crystal
-- Debug command: `/mana debug`
+**In v1 Scope:**
+- Pure Java API library with no Minecraft/Fabric dependencies
+- Positional mana storage with chunk-based sparse implementation
+- Gradient-based flow calculations
+- Spherical gathering logic
+- Type interfaces for consumers, creators, and storage
+- Immutable configuration
+- World-scoped instance isolation
 
-### Supporting Features
-- Server configuration for flow parameters
-- Client configuration for visualization options
-- API for mods to register custom consumers/creators
-- API for mods to query mana at positions
-- API for mods to modify mana at positions
+**Explicitly NOT in v1:**
+- Minecraft integration (blocks, entities, items) - planned for Fabric binding layer
+- Fabric mod loader integration - planned for Fabric binding layer
+- Client-side visualization or rendering - planned for Fabric binding layer
+- Network packets or synchronization - planned for Fabric binding layer
+- Persistent mana storage across sessions - explicitly excluded from v1
+- Debug commands or in-game UI - planned for Fabric binding layer
+- Game registry integration - planned for Fabric binding layer
+- Event bus integration - planned for Fabric binding layer
+- Mixin-based modifications - not needed, pure Fabric API planned
+- Any Minecraft-class dependencies in core package
 
-## Explicit Exclusions
+## Integration Scenarios
 
-Features NOT in v1:
-- Persistent mana storage across world restarts
-- Complex mana types or colors
-- Spell casting system
-- Mana network/grid structures
-- Configurable flow rates via in-game GUI
-- Advanced shaders for mana visualization
-- Multi-mod compatibility beyond base API
-- Mana decay over time
-- Mana regeneration from natural sources
-- Mana interaction with fluids or weather
+### Scenario 1: Core API Usage
+1. Mod developer creates `ManaAPI` instance per world
+2. Developer calls `setMana(x, y, z, value)` to inject mana
+3. Developer calls `gatherMana(centerX, centerY, centerZ, radius, maxTotal)` to collect
+4. Developer calls `flowMana(ax,ay,az, bx,by,bz, maxTransfer)` to move mana
+5. System maintains sparse storage and validates all inputs
 
-## Representative Gameplay Scenarios
+### Scenario 2: Custom Consumer Implementation
+1. Mod developer implements `ManaConsumer` interface
+2. Developer provides `gatherRadius()` and `acceptMana()` implementations
+3. Developer integrates with their block/entity tick handler
+4. Developer uses `ManaAPI.gatherMana()` with consumer's position and radius
+5. Accepted mana is tracked via consumer's internal storage
 
-### Scenario 1: First Experience with Mana Generator
-1. Player places a Mana Generator block
-2. System injects mana in a 3-block radius sphere
-3. Player sees particle effects emanating from the generator
-4. Player places a Mana Collector 5 blocks away
-5. Mana flows along gradient from generator to collector
-6. Collector displays stored mana count in its GUI
+### Scenario 3: Multi-World Isolation
+1. Mod creates separate `ManaAPI` instance for overworld
+2. Mod creates separate `ManaAPI` instance for nether
+3. Mana changes in overworld do not affect nether
+4. Each world maintains independent configuration
 
-### Scenario 2: Mana Flow Visualization
-1. Player enables debug visualization
-2. Player sees color overlays on blocks indicating mana density
-3. Player sees directional particles showing flow direction
-4. Player identifies "mana rivers" forming between generators and collectors
-5. Player places new collector to intercept flow
-
-### Scenario 3: Custom Mod Integration
-1. Mod developer adds custom consumer entity
-2. Developer registers entity as mana consumer with 5-block radius
-3. Developer implements `onManaReceived` callback
-4. Entity receives mana from surrounding area on each tick
-5. Developer tests with debug commands to verify flow
-
-## Risks and Assumptions
-
-### Technical Risks
-- **Risk:** Performance impact from per-coordinate mana calculations
-  - **Mitigation:** Use chunk-based sparse storage; only process chunks with active mana; batch calculations
-- **Risk:** Network synchronization overhead for visualization
-  - **Mitigation:** Send only changed mana regions; use coarse quantization for client display
-- **Risk:** Mod API misuse causing mana exploits
-  - **Mitigation:** Validate all mod inputs; clamp values; audit suspicious operations
+## Quality Assumptions
 
 ### Design Assumptions
-- **Assumption:** Chunk-based processing provides sufficient performance
-  - **Validation:** Profile with 100x100 area containing 50 generators and 50 collectors
-- **Assumption:** Spherical gathering provides intuitive gameplay
-  - **Validation:** Playtest with various radius values; gather developer feedback
-- **Assumption:** Server-authoritative model prevents client-side cheating
-  - **Validation:** Verify no client classes loaded on dedicated server; test with malicious client
+- **Assumption:** Chunk-based sparse storage provides sufficient memory efficiency
+  - **Validation:** Storage only holds non-zero values; empty chunks are cleaned up
+- **Assumption:** Synchronized facade methods prevent concurrent modification
+  - **Validation:** Each `ManaAPI` instance synchronizes all public method calls
+- **Assumption:** Deterministic iteration order enables predictable behavior
+  - **Validation:** Spherical gathering and flow use documented coordinate ordering
 
-### External Dependencies
-- Fabric API 0.154.2+26.2 (networking, events)
-- No additional runtime dependencies
+### Non-Goals
+- No Minecraft-specific code in core package
+- No client-server networking in v1
+- No persistence mechanisms in v1
+- No visualization or rendering code
+- No block/entity registration code

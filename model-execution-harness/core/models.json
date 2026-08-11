@@ -137,8 +137,8 @@
       "digest": "",
       "status": "eligible",
       "context_tokens": 256000,
-      "compaction_tokens": 200000,
-      "session_tokens": 1000000,
+      "compaction_tokens": 256000,
+      "session_tokens": 456000,
       "output_tokens": 200000,
       "billing": "cloud-subscription",
       "capabilities": [
@@ -152,7 +152,7 @@
         "review",
         "summarization"
       ],
-      "notes": "Mistral Vibe CLI alias for devstral-small-latest (Devstral Small 2). Registered with its 256k physical window, a 200k auto-compaction threshold, and an opt-in 1M cumulative compacting-session budget."
+      "notes": "Mistral Vibe CLI alias for devstral-small-latest (Devstral Small 2). Registered with its full 256k physical window, no pre-limit auto-compaction, and its 456k cumulative session capacity."
     },
     {
       "id": "mistral-medium-3.5",
@@ -162,8 +162,8 @@
       "status": "eligible",
       "context_tokens": 128000,
       "compaction_tokens": 100000,
-      "session_tokens": 500000,
-      "output_tokens": 8192,
+      "session_tokens": 228000,
+      "output_tokens": 32768,
       "billing": "cloud-subscription",
       "capabilities": [
         "architecture",
@@ -171,7 +171,7 @@
         "reasoning",
         "review"
       ],
-      "notes": "Mistral Vibe CLI alias for mistral-vibe-cli-latest. Registered with its 128k physical window, a 100k auto-compaction threshold, and an opt-in 500k cumulative compacting-session budget. Use for bounded task definition, planning, architecture, and review artifacts."
+      "notes": "Mistral Vibe CLI alias for mistral-vibe-cli-latest. Registered with its 128k physical window, a 100k auto-compaction threshold, and a 228k session budget allowing one compaction cycle before stopping. Use for bounded task definition, planning, architecture, and review artifacts."
     }
   ]
 }

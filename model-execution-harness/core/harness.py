@@ -53,6 +53,10 @@ SECRET_PATTERNS = (
 )
 BLOCKED_NAMES = {".env", "id_rsa", "id_ed25519"}
 TASK_KINDS = {"planning", "review", "coding", "repair"}
+MAX_CONTEXT_ITEMS = 12
+MAX_CONTEXT_SOURCE_CHARS = 80_000
+MAX_TASK_SESSION_TOKENS = 456_000
+MAX_TASK_TOOL_CALLS = 24
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -188,17 +192,25 @@ def validate_task(raw: Any) -> dict[str, Any]:
     nonempty_text(model["capability"], "model.capability", 128)
     if model["importance"] not in {"low", "normal", "high", "critical"}:
         raise Rejected("model.importance is invalid")
-    if type(task["context"]) is not list or not 1 <= len(task["context"]) <= 24:
-        raise Rejected("context must contain 1..24 slices")
+    if type(task["context"]) is not list or not 1 <= len(task["context"]) <= MAX_CONTEXT_ITEMS:
+        raise Rejected(f"context must contain 1..{MAX_CONTEXT_ITEMS} slices")
     for index, item in enumerate(task["context"]):
         if type(item) is not dict:
             raise Rejected(f"context[{index}] must be an object")
         fields = set(item)
         if fields == {"path"}:
-            relative_path(item["path"], f"context[{index}].path")
+            path = relative_path(item["path"], f"context[{index}].path")
+            if path.name.lower() == "agents.md":
+                raise Rejected(
+                    "AGENTS.md is injected by Vibe and must not be duplicated in context"
+                )
             continue
         item = exact_fields(item, {"path", "start", "end"}, f"context[{index}]")
-        relative_path(item["path"], f"context[{index}].path")
+        path = relative_path(item["path"], f"context[{index}].path")
+        if path.name.lower() == "agents.md":
+            raise Rejected(
+                "AGENTS.md is injected by Vibe and must not be duplicated in context"
+            )
         start = bounded_int(item["start"], f"context[{index}].start", 1, 10_000_000)
         end = bounded_int(item["end"], f"context[{index}].end", 1, 10_000_000)
         if end < start:
@@ -237,7 +249,10 @@ def validate_task(raw: Any) -> dict[str, Any]:
         limits["model_context_tokens"], "model_context_tokens", 1024, 256_000
     )
     bounded_int(
-        limits["model_session_tokens"], "model_session_tokens", 1024, 1_000_000
+        limits["model_session_tokens"],
+        "model_session_tokens",
+        1024,
+        MAX_TASK_SESSION_TOKENS,
     )
     if limits["model_session_tokens"] < limits["model_context_tokens"]:
         raise Rejected("model_session_tokens must cover model_context_tokens")
@@ -247,7 +262,7 @@ def validate_task(raw: Any) -> dict[str, Any]:
     bounded_int(
         limits["model_timeout_seconds"], "model_timeout_seconds", 1, 3600
     )
-    bounded_int(limits["max_tool_calls"], "max_tool_calls", 1, 1000)
+    bounded_int(limits["max_tool_calls"], "max_tool_calls", 1, MAX_TASK_TOOL_CALLS)
     bounded_int(limits["max_verifiers"], "max_verifiers", 0, 32)
     bounded_int(
         limits["verifier_timeout_seconds"], "verifier_timeout_seconds", 1, 3600
@@ -275,10 +290,10 @@ def validate_task(raw: Any) -> dict[str, Any]:
     if task["kind"] in {"coding", "repair"} and not allowed_commands:
         raise Rejected("coding and repair tasks require worker-loop test commands")
     minimums = {
-        "planning": (300_000, 24),
-        "review": (300_000, 20),
-        "coding": (300_000, 24),
-        "repair": (120_000, 10),
+        "planning": (120_000, 12),
+        "review": (120_000, 10),
+        "coding": (120_000, 12),
+        "repair": (80_000, 8),
     }
     minimum_session, minimum_turns = minimums[task["kind"]]
     if limits["model_session_tokens"] < minimum_session:
@@ -419,7 +434,9 @@ def reject_likely_secret(path: PurePosixPath, text: str) -> None:
         raise Rejected(f"likely secret found in context file: {path}")
 
 
-def prepare_task_packet(raw_task: Any, repo: Path) -> tuple[dict[str, Any], int]:
+def prepare_task_packet(
+    raw_task: Any, repo: Path
+) -> tuple[dict[str, Any], int, int]:
     task = validate_task(raw_task)
     target = resolve_inside(repo, relative_path(task["target"], "target"), "target")
     if not target.is_dir():
@@ -431,6 +448,7 @@ def prepare_task_packet(raw_task: Any, repo: Path) -> tuple[dict[str, Any], int]
             raise Rejected(f"write_roots[{index}] must name a file: {relative}")
     excerpts = []
     total_chars = 0
+    referenced_source_chars = 0
     for index, source in enumerate(task["context"]):
         relative = relative_path(source["path"], f"context[{index}].path")
         path = resolve_inside(target, relative, f"context[{index}].path")
@@ -443,6 +461,7 @@ def prepare_task_packet(raw_task: Any, repo: Path) -> tuple[dict[str, Any], int]
         full_text = "".join(lines)
         reject_likely_secret(relative, full_text)
         if set(source) == {"path"}:
+            referenced_source_chars += len(full_text)
             excerpts.append(
                 {
                     "path": str(relative),
@@ -463,6 +482,11 @@ def prepare_task_packet(raw_task: Any, repo: Path) -> tuple[dict[str, Any], int]
                 "text": text,
             }
         )
+    if referenced_source_chars + total_chars > MAX_CONTEXT_SOURCE_CHARS:
+        raise Rejected(
+            "context source text exceeds the 80000-character worker-read budget; "
+            "remove references or use bounded line slices"
+        )
     packet = {
         "v": CONTRACT_VERSION,
         "task": task,
@@ -472,10 +496,10 @@ def prepare_task_packet(raw_task: Any, repo: Path) -> tuple[dict[str, Any], int]
     packet_chars = len(canonical_bytes(packet).decode("utf-8"))
     if packet_chars > task["limits"]["packet_chars"]:
         raise Rejected("complete worker packet exceeds packet_chars")
-    return packet, total_chars
+    return packet, total_chars, referenced_source_chars
 
 
-def prepare_packet(task_path: Path, repo: Path) -> tuple[dict[str, Any], int]:
+def prepare_packet(task_path: Path, repo: Path) -> tuple[dict[str, Any], int, int]:
     return prepare_task_packet(read_json(task_path), repo)
 
 
@@ -508,7 +532,7 @@ def preflight_task(
     repo: Path,
     registry_path: Path,
 ) -> dict[str, Any]:
-    packet, excerpt_chars = prepare_task_packet(raw_task, repo)
+    packet, excerpt_chars, referenced_source_chars = prepare_task_packet(raw_task, repo)
     task = packet["task"]
     profiles = load_registry(registry_path)
     selected = profiles.get(task["model"]["profile"])
@@ -546,6 +570,8 @@ def preflight_task(
         "context_references": sum(1 for item in task["context"] if set(item) == {"path"}),
         "embedded_excerpts": sum(1 for item in task["context"] if set(item) != {"path"}),
         "excerpt_chars": excerpt_chars,
+        "referenced_source_chars": referenced_source_chars,
+        "context_source_chars": excerpt_chars + referenced_source_chars,
         "packet_chars": packet_chars,
         "packet_budget": limits["packet_chars"],
         "worker_test_commands": len(task["allowed_commands"]),
@@ -564,7 +590,7 @@ def command_preflight(
 
 
 def command_pack(task_path: Path, packet_path: Path, repo: Path) -> dict[str, Any]:
-    packet, total_chars = prepare_packet(task_path, repo)
+    packet, total_chars, referenced_source_chars = prepare_packet(task_path, repo)
     task = packet["task"]
     packet_chars = len(canonical_bytes(packet).decode("utf-8"))
     write_json(packet_path, packet)
@@ -573,6 +599,8 @@ def command_pack(task_path: Path, packet_path: Path, repo: Path) -> dict[str, An
         "task_id": task["id"],
         "packet_sha256": digest_value(packet),
         "excerpt_chars": total_chars,
+        "referenced_source_chars": referenced_source_chars,
+        "context_source_chars": total_chars + referenced_source_chars,
         "packet_chars": packet_chars,
         "packet_budget": task["limits"]["packet_chars"],
         "context_references": sum(1 for item in task["context"] if set(item) == {"path"}),
@@ -1278,6 +1306,28 @@ def command_run(
 
 ORCHESTRATION_VERSION = 3
 ORCHESTRATION_STATES = {"ready", "completed", "blocked"}
+TOKEN_LIMIT_PREFIX = "token-limit:"
+
+
+def retry_shape_digest(task: dict[str, Any]) -> str:
+    """Hash task substance while ignoring resource-limit-only retry changes."""
+    shape = json.loads(json.dumps(task))
+    shape["limits"] = {
+        key: value
+        for key, value in shape["limits"].items()
+        if key
+        not in {
+            "packet_chars",
+            "output_chars",
+            "model_context_tokens",
+            "model_session_tokens",
+            "model_output_tokens",
+            "model_timeout_seconds",
+            "max_tool_calls",
+            "verifier_timeout_seconds",
+        }
+    }
+    return digest_value(shape)
 
 
 def orchestration_path(initiative: Path) -> Path:
@@ -1300,6 +1350,7 @@ def read_orchestration(initiative: Path, repo: Path) -> dict[str, Any]:
     if type(raw["tasks"]) is not list:
         raise Rejected("orchestration tasks must be a list")
     seen: set[str] = set()
+    entries_by_id: dict[str, dict[str, Any]] = {}
     target = initiative.relative_to(repo).as_posix()
     for index, entry in enumerate(raw["tasks"]):
         if type(entry) is not dict or set(entry) != {"id", "state", "task", "blocked"}:
@@ -1317,6 +1368,33 @@ def read_orchestration(initiative: Path, repo: Path) -> dict[str, Any]:
             raise Rejected(f"tasks[{index}].id must match task.id")
         if task["target"] != target:
             raise Rejected(f"tasks[{index}].task.target must equal {target}")
+        entries_by_id[task_id] = entry
+
+    for task_id, entry in entries_by_id.items():
+        unknown = sorted(set(entry["task"]["depends_on"]) - set(entries_by_id))
+        if unknown:
+            raise Rejected(
+                f"task {task_id} has unknown dependencies: {', '.join(unknown)}"
+            )
+
+    visiting: list[str] = []
+    visited: set[str] = set()
+
+    def visit(task_id: str) -> None:
+        if task_id in visited:
+            return
+        if task_id in visiting:
+            start = visiting.index(task_id)
+            cycle = visiting[start:] + [task_id]
+            raise Rejected("orchestration dependency cycle: " + " -> ".join(cycle))
+        visiting.append(task_id)
+        for dependency in entries_by_id[task_id]["task"]["depends_on"]:
+            visit(dependency)
+        visiting.pop()
+        visited.add(task_id)
+
+    for task_id in entries_by_id:
+        visit(task_id)
     return raw
 
 
@@ -1378,7 +1456,12 @@ def command_controller_run(
     else:
         entry["state"] = "blocked"
         diagnosis = output.get("diagnosis", {})
-        entry["blocked"] = diagnosis.get("failure_kind", output["status"])
+        failure_kind = diagnosis.get("failure_kind", output["status"])
+        entry["blocked"] = (
+            TOKEN_LIMIT_PREFIX + retry_shape_digest(entry["task"])
+            if failure_kind == "token-limit"
+            else failure_kind
+        )
         status = "controller_decision_required"
     write_orchestration(initiative, orchestration)
     return {
@@ -1396,6 +1479,13 @@ def command_approve(initiative: Path, task_id: str, repo: Path) -> dict[str, Any
         if entry["id"] == task_id:
             if entry["state"] != "blocked":
                 raise Rejected("only a blocked task can be approved for retry")
+            if entry["blocked"] and entry["blocked"].startswith(TOKEN_LIMIT_PREFIX):
+                failed_shape = entry["blocked"][len(TOKEN_LIMIT_PREFIX):]
+                if failed_shape == retry_shape_digest(entry["task"]):
+                    raise Rejected(
+                        "token-limit retries require a smaller or corrected task shape; "
+                        "budget-only retries are prohibited"
+                    )
             entry["state"] = "ready"
             entry["blocked"] = None
             write_orchestration(initiative, orchestration)

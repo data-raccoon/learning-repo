@@ -1,0 +1,12 @@
+# Reference snippet for the user-level %USERPROFILE%\.vibe\config.toml.
+#
+# This is intentionally not a complete Vibe configuration. Do not commit
+# provider credentials, installed-model settings, log paths, or preferences.
+# Replace YOUR_USER and the workspace path before merging this into a local
+# config.toml.
+
+[tools.read_file]
+permission = "always"
+allowlist = [
+    "C:\\Users\\YOUR_USER\\OneDrive\\1 - Project\\2026 AI-Learn\\*",
+]

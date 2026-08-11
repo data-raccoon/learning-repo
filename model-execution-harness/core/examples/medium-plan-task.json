@@ -5,7 +5,7 @@
   "depends_on": [],
   "goal": "Write a dependency-ordered v2 plan artifact containing complete packable Devstral tasks.",
   "target": "model-execution-harness/core",
-  "model": {"profile": "mistral-medium-3.5", "capability": "planning", "importance": "high"},
+  "model": {"profile": "devstral-small", "capability": "planning", "importance": "high"},
   "context": [
     {"path": "README.md"},
     {"path": "task.schema.json"}
@@ -18,10 +18,10 @@
     "packet_chars": 120000,
     "output_chars": 8000,
     "model_context_tokens": 100000,
-    "model_session_tokens": 500000,
+    "model_session_tokens": 200000,
     "model_output_tokens": 8192,
     "model_timeout_seconds": 1800,
-    "max_tool_calls": 40,
+    "max_tool_calls": 20,
     "max_verifiers": 1,
     "verifier_timeout_seconds": 120
   },

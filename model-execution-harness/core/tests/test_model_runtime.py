@@ -54,7 +54,7 @@ class ModelRuntimeTests(unittest.TestCase):
         medium = self.profiles["mistral-medium-3.5"]
         devstral = self.profiles["devstral-small"]
         self.assertEqual(
-            (128_000, 100_000, 500_000),
+            (128_000, 100_000, 228_000),
             (
                 medium.context_tokens,
                 medium.compaction_tokens,
@@ -62,7 +62,7 @@ class ModelRuntimeTests(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            (256_000, 200_000, 1_000_000),
+            (256_000, 256_000, 456_000),
             (
                 devstral.context_tokens,
                 devstral.compaction_tokens,
@@ -128,14 +128,18 @@ class ModelRuntimeTests(unittest.TestCase):
         prompt = model_runtime.worker_execution_prompt(packet, [], Path(r"C:\target"))
         self.assertIn("- src/MeaningfulComponent.java", prompt)
         self.assertNotIn("# Design", prompt)
+        self.assertIn("do\nnot read every referenced file by default", prompt)
 
     def test_worker_prompt_prioritizes_agent_rules_without_expanding_authority(self) -> None:
         prompt = model_runtime.worker_execution_prompt(
             self.packet, [["git", "status", "--short"]], Path(r"C:\target")
         )
-        self.assertIn("read target-root `AGENTS.md`", prompt)
+        self.assertIn("`AGENTS.md` instructions\nare already injected", prompt)
+        self.assertIn("Do not read any `AGENTS.md`\nthrough tools", prompt)
         self.assertIn("this packet remains\nauthoritative for target scope", prompt)
         self.assertIn("never construct a shell command, pipeline", prompt)
+        self.assertIn("Generic `bash`,\nshell, and command tools do not exist", prompt)
+        self.assertIn("replace_file: replace the complete contents", prompt)
 
     def test_vibe_usage_preserves_reported_tokens_and_cost(self) -> None:
         trajectory = json.dumps(
@@ -160,6 +164,51 @@ class ModelRuntimeTests(unittest.TestCase):
         self.assertEqual(150, usage["cumulative_tokens"])
         self.assertEqual(0.01, usage["cost_usd"])
         self.assertEqual(1, usage["tool_calls"])
+
+    def test_vibe_usage_recovers_abnormal_exit_stats_from_session_meta(self) -> None:
+        meta = {
+            "stats": {
+                "steps": 11,
+                "session_prompt_tokens": 332916,
+                "session_completion_tokens": 7414,
+                "session_cached_tokens": 284288,
+                "session_total_llm_tokens": 340330,
+                "context_tokens": 50155,
+                "tool_calls_agreed": 18,
+                "session_cost": 0.00992988,
+            }
+        }
+        path = Path(r"C:\logs\session\meta.json")
+        usage = model_runtime._vibe_usage("", "brief", 25, meta, path)
+        self.assertTrue(usage["token_usage_available"])
+        self.assertEqual(332916, usage["prompt_tokens"])
+        self.assertEqual(284288, usage["cached_prompt_tokens"])
+        self.assertEqual(48628, usage["uncached_prompt_tokens"])
+        self.assertEqual(340330, usage["cumulative_tokens"])
+        self.assertEqual(50155, usage["live_context_tokens"])
+        self.assertEqual(11, usage["turns"])
+        self.assertEqual(18, usage["tool_calls"])
+        self.assertEqual("vibe-session-meta", usage["source"])
+        self.assertEqual(str(path), usage["session_meta"])
+
+    def test_latest_vibe_session_meta_is_bound_to_target(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "target"
+            target.mkdir()
+            session = root / "logs" / "session_1"
+            session.mkdir(parents=True)
+            meta_path = session / "meta.json"
+            meta = {
+                "environment": {"working_directory": str(target)},
+                "stats": {"session_total_llm_tokens": 42},
+            }
+            meta_path.write_text(json.dumps(meta), encoding="utf-8")
+            observed, observed_path = model_runtime._latest_vibe_session_meta(
+                target, meta_path.stat().st_mtime, [root / "logs"]
+            )
+        self.assertEqual(meta, observed)
+        self.assertEqual(meta_path, observed_path)
 
     @patch("model_runtime._vibe_path", return_value=r"C:\tools\vibe.exe")
     @patch(
@@ -260,6 +309,8 @@ class ModelRuntimeTests(unittest.TestCase):
             root = Path(directory)
             target = root / "target"
             target.mkdir()
+            (target / "out").mkdir()
+            (target / "out" / "result.txt").write_text("before\n", encoding="utf-8")
             config = root / "config.toml"
             config.write_text(
                 'active_model = "devstral-small"\n'
@@ -303,22 +354,29 @@ class ModelRuntimeTests(unittest.TestCase):
                     timeout=30,
                 )
             observed["trajectory"] = trajectory.read_text(encoding="utf-8")
-        self.assertIn("write_file", observed["command"])
+        self.assertIn("replace_file", observed["command"])
+        self.assertNotIn("write_file", observed["command"])
         self.assertIn("limited_bash", observed["command"])
         self.assertEqual(
-            "1000000", observed["command"][observed["command"].index("--max-tokens") + 1]
+            "456000", observed["command"][observed["command"].index("--max-tokens") + 1]
         )
         self.assertNotIn("--auto-approve", observed["command"])
         self.assertIn('permission = "never"', observed["agent"])
+        self.assertIn('disabled_tools = ["ask_user_question", "bash"', observed["agent"])
+        self.assertIn('"write_file"', observed["agent"])
         self.assertIn("out\\\\result.txt", observed["agent"])
         self.assertEqual("devstral-small", observed["environment"]["VIBE_ACTIVE_MODEL"])
         self.assertEqual("1", observed["environment"]["PYTHONDONTWRITEBYTECODE"])
-        self.assertIn("auto_compact_threshold = 200000", observed["config"])
+        self.assertEqual(
+            '["out/result.txt"]',
+            observed["environment"]["SMALL_CONTEXT_WRITE_ROOTS"],
+        )
+        self.assertIn("auto_compact_threshold = 256000", observed["config"])
         self.assertIn("Work directly in the current directory", observed["prompt"])
         self.assertTrue(result["success"])
         self.assertEqual(256000, result["context_window_tokens"])
-        self.assertEqual(1000000, result["session_token_budget"])
-        self.assertEqual(200000, result["compaction_threshold_tokens"])
+        self.assertEqual(456000, result["session_token_budget"])
+        self.assertEqual(256000, result["compaction_threshold_tokens"])
         self.assertFalse(result["usage"]["token_usage_available"])
         self.assertEqual("vibe-cli-not-reported", result["usage"]["source"])
         self.assertEqual("[]", observed["trajectory"])

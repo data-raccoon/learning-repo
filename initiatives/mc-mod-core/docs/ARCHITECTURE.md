@@ -1,263 +1,157 @@
-# Mana Core - Architecture Document
+# Mana Core - Architecture
 
-## Module Boundaries
+## Current v1 boundary
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Mana Core Mod                               │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────────┐    ┌─────────────────────────────────┐ │
-│  │   Common (Server)    │    │         Client                   │ │
-│  │                     │    │                                     │ │
-│  │  ┌───────────────┐  │    │  ┌─────────────────────────────┐ │ │
-│  │  │ Mana Storage  │  │    │  │  Mana Visualization Renderer   │ │ │
-│  │  │ - ChunkManaMap │  │    │  │  - ParticleManager              │ │ │
-│  │  │ - ManaCalc    │  │    │  │  - OverlayRenderer             │ │ │
-│  │  └───────────────┘  │    │  └─────────────────────────────┘ │ │
-│  │                     │    │                                     │ │
-│  │  ┌───────────────┐  │    │  ┌─────────────────────────────┐ │ │
-│  │  │ Mana Flow     │  │    │  │  Client Proxy                  │ │ │
-│  │  │ - Gradient    │  │    │  │  - NetworkReceiver             │ │ │
-│  │  │ - FlowEngine  │  │    │  │  - DebugHUD                   │ │ │
-│  │  └───────────────┘  │    │  └─────────────────────────────┘ │ │
-│  │                     │    │                                     │ │
-│  │  ┌───────────────┐  │    │                                    │ │
-│  │  │ API           │  │    │                                    │ │
-│  │  │ - ManaAPI     │  │    │                                    │ │
-│  │  │ - EventBus    │  │    │                                    │ │
-│  │  └───────────────┘  │    │                                    │ │
-│  │                     │    │                                    │ │
-│  └─────────────────────┘    └─────────────────────────────────┘ │
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐ │
-│  │                    Example Blocks & Entities                   │ │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐    │ │
-│  │  │ ManaGenerator │  │ ManaCollector │  │ ManaCrystal       │    │ │
-│  │  │ (Creator)     │  │ (Consumer)    │  │ (Storage Entity) │    │ │
-│  │  └──────────────┘  └──────────────┘  └──────────────────┘    │ │
-│  └─────────────────────────────────────────────────────────────┘ │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────┘
+Mana Core v1 is a pure-Java library with no Minecraft or Fabric dependencies.
+The current repository contains an in-memory positional mana model and
+standalone executable Java tests. It does not contain a Fabric entrypoint,
+Minecraft resources, networking, persistence, commands, blocks, entities,
+client rendering, or a Gradle/Loom project.
+
+The package boundary is `com.manacore.core`. A host may associate a `ManaAPI`
+instance with a logical world or dimension, but that association and lifecycle
+are not part of the current library.
+
+## Current dependency direction
+
+```text
+Host application
+    -> ManaAPI
+        -> ChunkManaMap
+        -> FlowEngine -> GradientCalculator
+        -> SphericalGatherer
+        -> ManaConfig
+
+Independent contracts:
+    ManaConsumer, ManaCreator, ManaStorage
+    ManaFlowEvent, ManaGatherEvent, ManaStoreEvent
+
+Shared utilities:
+    ManaCoordinates, ManaMath
 ```
 
-## Common/Client Source Set Isolation
+Dependencies point inward toward the storage and calculation primitives. None
+of the current classes imports a game engine or loader API.
 
-| Module | Source Path | Loaded On | Dependencies |
-|--------|-------------|-----------|--------------|
-| Common | `src/main/java/com/manacore/` | Server + Client | Fabric API, Minecraft |
-| Client | `src/client/java/com/manacore/client/` | Client only | Common, Fabric Client API |
+## Current production inventory
 
-**Enforcement:**
-- Common code MUST NOT import `net.minecraft.client.*`
-- Client code MUST be annotated with `@Environment(EnvType.CLIENT)`
-- Common initialization uses `ModInitializer`
-- Client initialization uses `ClientModInitializer`
+These are all 14 implemented production classes. No other class is part of the
+current implementation.
 
-## Server Authority
+| Class | Current responsibility |
+|---|---|
+| `ManaMath.java` | Validates and performs non-negative, finite mana arithmetic. |
+| `ManaAPI.java` | Synchronized instance facade for positional storage, gathering, pair flow, and immutable configuration replacement. |
+| `ManaFlowEvent.java` | Validated immutable flow event value. |
+| `ManaGatherEvent.java` | Validated immutable gathering event value. |
+| `ManaStoreEvent.java` | Validated immutable storage event value with insert/extract operation. |
+| `ManaConsumer.java` | Host-facing contract for gather radius and offered-mana acceptance. |
+| `ManaCreator.java` | Host-facing contract for injection radius and mana production rate. |
+| `ManaStorage.java` | Host-facing contract for capacity, insertion, extraction, and stored amount. |
+| `ManaConfig.java` | Validated immutable flow rate, gather radius, and maximum-storage configuration with defaults. |
+| `FlowEngine.java` | Deterministic pair and ordered-edge transfers that do not overshoot equalization. |
+| `GradientCalculator.java` | Direction and magnitude calculation between two stored positions. |
+| `SphericalGatherer.java` | Capped removal from an inclusive Euclidean sphere in deterministic coordinate order. |
+| `ChunkManaMap.java` | Sparse in-memory 3D storage grouped by 16-by-16-by-16 chunks. |
+| `ManaCoordinates.java` | Chunk, intra-chunk, floor-division, and packed-key coordinate utilities. |
 
-World-scoped state ownership is defined in `docs/STATE_OWNERSHIP.md`.
-`ManaAPI` is instantiated once per authoritative logical server world or
-dimension; it is not a process-global singleton.
+`ManaAPI` owns one `ChunkManaMap` and one `ManaConfig` reference. Its public
+operations are synchronized because `ChunkManaMap` itself is not thread-safe.
+Synchronization and state isolation are per `ManaAPI` instance, not global.
 
-**Server owns:**
-- All mana values at every coordinate
-- Mana flow calculations
-- Mana gathering logic
-- Mana creation logic
-- Mana storage amounts
-- Consumer/creator registration
-- All game state changes
+The three event records are data values only. The current implementation has no
+event bus and does not emit them automatically. Likewise, the three API types
+are contracts for host implementations; the core does not register, tick, or
+retain consumers, creators, or logical storage objects.
 
-**Client owns:**
-- Visualization rendering only
-- Particle effects
-- Block overlays
-- Debug HUD display
-- Input for debug commands
+## Storage and calculation rules
 
-**Synchronization:**
-- Server sends mana visualization data to client via custom payload
-- Client never modifies server state
-- Server validates all client-supplied positions
+- Unset coordinates read as zero.
+- `ChunkManaMap` stores only positive finite values and removes entries that
+  become invalid or non-positive.
+- Negative coordinates use floor-based chunk mapping.
+- Pair flow is capped by the requested maximum, available source mana, and the
+  amount that would equalize the two positions.
+- Multi-edge flow processes the caller-provided edge order.
+- Gathering visits an inclusive Euclidean sphere in deterministic nested
+  coordinate order, never exceeds `maxTotal`, and preserves non-negative stored
+  values.
+- Invalid flow or gather limits produce no transfer. Record and configuration
+  constructors reject values outside their declared contracts.
 
-## Networking
+The Java sources and standalone tests are the authority for exact signatures,
+validation, and return semantics. This document describes those APIs without
+adding a second behavioral specification.
 
-### Packet Types
+## State ownership
 
-| ID | Direction | Purpose | Validation |
-|----|-----------|---------|------------|
-| `mana:visualization` | S→C | Mana density data for rendering | Bounds check, rate limit |
-| `mana:debug` | C→S | Request debug info at position | Position validation |
-| `mana:debug_response` | S→C | Debug mana values | None (read-only) |
+Current state is per-instance and in-memory. Creating two `ManaAPI` objects
+creates two independent storage maps and configuration references. The core
+does not know whether an instance represents a world, dimension, test fixture,
+or another host scope. Detailed ownership and future lifecycle responsibilities
+are recorded in `docs/STATE_OWNERSHIP.md`.
 
-### Packet Validation
+## Deferred Fabric binding
 
-All client-supplied packets validate:
-1. **Existence:** Block/Entity exists at position
-2. **Range:** Position within loaded chunks
-3. **Authority:** Player has permission to query
-4. **Rate:** Not exceeding rate limit (configurable)
-5. **Format:** Correct packet structure
+A deferred Fabric binding may adapt the pure-Java core to Minecraft 26.2 and
+Fabric, subject to the pinned versions in the initiative instructions. All of
+the following remain future work and must not be described as current v1:
 
-### Network Implementation
+- common and client entrypoints;
+- world/dimension lifecycle and instance lookup;
+- persistence schema, serialization, migration, and unload behavior;
+- server ticks and block/entity adapters for creators, consumers, and storage;
+- registries, blocks, items, entities, commands, resources, and packaging;
+- custom-payload networking, validation, rate limiting, and synchronization;
+- client-only rendering, particles, overlays, screens, and debug UI;
+- Minecraft client, integrated-server, and dedicated-server runtime journeys.
 
-- Uses Fabric API `ServerPlayNetworking` and `ClientPlayNetworking`
-- Payload types registered in `ManaNetworking` class
-- Packet handlers in `ManaPacketHandler`
-- No mixins required - pure Fabric API
+The future binding must remain server-authoritative. Common initialization must
+not reference client-only classes, and all client-supplied data must be
+validated by the server. Those are future adapter constraints, not claims that
+such code exists today.
 
-## Persistence Schema
+## Incremental evolution seams
 
-### v1 Schema (Non-persistent)
+Future work must be split into small, independently verifiable tasks suitable
+for the admitted coding model. Each task owns exact files, introduces one
+cohesive seam, and depends only on already verified artifacts. In particular:
 
-**Current v1:** Mana state is NOT persisted. Recalculates on world load.
+1. Establish the trusted Gradle/Loom scaffold and minimal metadata without
+   adding gameplay behavior.
+2. Add common and client entrypoint shells in separate tasks, verifying that
+   common initialization has no client-class dependency.
+3. Add the server-side world/dimension `ManaAPI` host adapter and lifecycle
+   tests before any block, command, or networking consumer uses it.
+4. Add persistence as its own schema-and-migration task, independent of
+   networking and presentation.
+5. Add one gameplay adapter at a time (creator, consumer, or storage), with one
+   observable behavior and an independent verifier per task.
+6. Add networking by payload direction and use case; registration, validation,
+   and handling must be explicit and testable without bundling rendering.
+7. Add each client visualization or UI surface only after its server payload is
+   verified, keeping client-only files isolated.
+8. Add resources in exact-file asset tasks, then add runtime journeys only for
+   the implemented vertical slice.
 
-This is explicit v1 limitation. Schema reserved for future versions:
+A task must not simultaneously introduce lifecycle, persistence, networking,
+gameplay content, and client presentation. Public signatures, invalid-input
+behavior, authority, integration seams, exact write roots, and independent
+verification must be fixed before implementation. This decomposition keeps
+each change reviewable and avoids requiring a worker to infer absent APIs.
 
-```json
-{
-  "schema_version": 1,
-  "world_id": "uuid",
-  "mana_chunks": {
-    "<chunk_key>": {
-      "version": 1,
-      "coordinates": {
-        "<local_x>,<local_y>,<local_z>": <mana_value>
-      }
-    }
-  },
-  "stored_mana": {
-    "<block_entity_id>": <amount>,
-    "<entity_uuid>": <amount>
-  }
-}
-```
+## Current test seams
 
-### Migration Strategy
+The current code is testable without Minecraft:
 
-- v0 (current): No persistence
-- v1 (future): Chunk-based sparse storage
-- Migration: On first load with v1, initialize empty state
-- Corruption: Discard corrupted chunk data, log warning
-- Missing data: Treat as zero mana
+- storage and coordinate behavior through `ChunkManaMap` and
+  `ManaCoordinates`;
+- arithmetic behavior through `ManaMath`;
+- gradients and transfers through `GradientCalculator` and `FlowEngine`;
+- gathering through `SphericalGatherer`;
+- facade isolation and synchronization-facing behavior through `ManaAPI`;
+- configuration, type contracts, and record validation through their public
+  APIs.
 
-## Resource Layout
-
-```
-src/
-├── main/
-│   ├── java/com/manacore/
-│   │   ├── ManaCore.java                 # Mod entrypoint
-│   │   ├── api/
-│   │   │   ├── ManaAPI.java              # Public API
-│   │   │   ├── events/
-│   │   │   │   ├── ManaFlowEvent.java
-│   │   │   │   ├── ManaGatherEvent.java
-│   │   │   │   └── ManaStoreEvent.java
-│   │   │   └── types/
-│   │   │       ├── ManaConsumer.java     # Interface
-│   │   │       ├── ManaCreator.java      # Interface
-│   │   │       └── ManaStorage.java      # Interface
-│   │   ├── core/
-│   │   │   ├── storage/
-│   │   │   │   ├── ChunkManaMap.java      # Sparse chunk storage
-│   │   │   │   └── ManaCoordinates.java   # Coordinate utilities
-│   │   │   ├── flow/
-│   │   │   │   ├── GradientCalculator.java
-│   │   │   │   └── FlowEngine.java
-│   │   │   ├── gather/
-│   │   │   │   └── SphericalGatherer.java
-│   │   │   └── ManaMath.java            # Math utilities
-│   │   ├── networking/
-│   │   │   ├── ManaNetworking.java      # Packet registration
-│   │   │   └── ManaPacketHandler.java   # Packet processing
-│   │   └── config/
-│   │       └── ManaConfig.java
-│   └── resources/
-│       ├── fabric.mod.json
-│       └── assets/manacore/
-│           └── lang/
-│               └── en_us.json
-└── client/
-    └── java/com/manacore/client/
-        ├── ManaCoreClient.java          # Client entrypoint
-        ├── visualization/
-        │   ├── particle/
-        │   │   └── ManaFlowParticle.java
-        │   ├── overlay/
-        │   │   └── ManaOverlay.java
-        │   └── ParticleManager.java
-        ├── hud/
-        │   └── DebugHUD.java
-        └── networking/
-            └── ClientManaPacketHandler.java
-
-tests/
-└── src/test/java/com/manacore/
-    ├── core/
-    │   ├── storage/
-    │   │   └── ChunkManaMapTest.java
-    │   └── flow/
-    │       └── GradientCalculatorTest.java
-    └── TestManaCore.java
-```
-
-## Test Seams
-
-### Unit Test Boundaries
-
-| Component | Test Strategy | Seam Location |
-|-----------|---------------|---------------|
-| ChunkManaMap | Direct instantiation | Constructor |
-| GradientCalculator | Pure function | Static methods |
-| FlowEngine | Mock dependencies | Interface injection |
-| SphericalGatherer | Parameterized tests | Public methods |
-| ManaAPI | Integration tests | Public API |
-
-### Automated Test Coverage
-
-**Required tests:**
-- `ChunkManaMapTest`: Add, get, remove mana at coordinates
-- `ChunkManaMapTest`: Sparse storage behavior
-- `GradientCalculatorTest`: Correct gradient direction
-- `GradientCalculatorTest`: Edge cases (equal values, boundaries)
-- `SphericalGathererTest`: Correct sphere collection
-- `SphericalGathererTest`: Radius configuration
-- `FlowEngineTest`: Mana movement logic
-- `FlowEngineTest`: Performance with many coordinates
-
-### Manual Test Points
-
-- Server start without client classes
-- Client connection to server
-- Mana flow visualization accuracy
-- Debug command output
-- Multiple generators/collectors interaction
-
-## Build and Runtime
-
-### Gradle
-- `build.gradle`: Fabric Loom 1.17-SNAPSHOT
-- `settings.gradle`: Mod configuration
-- `gradle.properties`: Version pins
-- Wrapper: Gradle 9.5.1
-
-### Java
-- Java 25 required
-- Source compatibility: Java 25
-- Target compatibility: Java 25
-
-### Mod Metadata
-- mod_id: `manacore`
-- version: `1.0.0`
-- name: `Mana Core`
-- description: `Foundational mana resource system for Fabric mods`
-- authors: `["AI-Learn"]`
-- license: `MIT`
-- environment: `server` and `client`
-- entrypoints:
-  - main: `com.manacore.ManaCore`
-  - client: `com.manacore.client.ManaCoreClient`
-- mixins: `[]` (none in v1)
-- depends: `fabric-api:0.154.2+26.2`
+The exact current suite inventory and release expectations are defined in
+`docs/ACCEPTANCE.md`.

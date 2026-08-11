@@ -107,15 +107,15 @@ def _reference(path: str) -> dict[str, str]:
 
 def _limits(*, kind: str, critical: bool = False, verifiers: int = 0) -> dict[str, int]:
     session_tokens, tool_calls = {
-        "planning": (500_000 if critical else 300_000, 40 if critical else 24),
-        "review": (300_000, 20),
-        "coding": (800_000, 60),
-        "repair": (180_000, 16),
+        "planning": (200_000 if critical else 160_000, 20 if critical else 16),
+        "review": (160_000, 14),
+        "coding": (240_000, 20),
+        "repair": (120_000, 12),
     }[kind]
     return {
         "packet_chars": 70_000 if critical else 50_000,
         "output_chars": 24_000 if critical else 16_000,
-        "model_context_tokens": 160_000 if kind == "coding" else 100_000,
+        "model_context_tokens": 120_000 if kind == "coding" else 80_000,
         "model_session_tokens": session_tokens,
         "model_output_tokens": 100_000 if kind == "coding" else 8_192,
         "model_timeout_seconds": 1_800,

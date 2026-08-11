@@ -1,5 +1,238 @@
 {
-  "v": 3,
   "id": "mc-mod-core",
-  "tasks": []
+  "tasks": [
+    {
+      "blocked": null,
+      "id": "reconcile-core-documents",
+      "state": "completed",
+      "task": {
+        "allowed_commands": [
+          [
+            "{python}",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-v"
+          ]
+        ],
+        "context": [
+          {
+            "path": "docs/NEXT_TASKS.md"
+          },
+          {
+            "path": "docs/PRODUCT.md"
+          },
+          {
+            "path": "docs/ARCHITECTURE.md"
+          },
+          {
+            "path": "docs/ACCEPTANCE.md"
+          },
+          {
+            "path": "docs/STATE_OWNERSHIP.md"
+          }
+        ],
+        "depends_on": [],
+        "done": [
+          "The documents state that current v1 is pure-Java with no Minecraft or Fabric dependencies.",
+          "ARCHITECTURE.md names every current production class and no absent class as current implementation.",
+          "ACCEPTANCE.md names all eight current standalone test suites and contains no Minecraft runtime journey as a current gate.",
+          "STATE_OWNERSHIP.md assigns per-instance in-memory state to ManaAPI and future world/dimension lifecycle to a deferred host adapter.",
+          "Fabric integration is explicitly deferred and all mojibake text is removed."
+        ],
+        "forbidden": [
+          "Do not edit source, tests, assets, metadata, schemas, controller state, or verifier scripts.",
+          "Do not add or invent Fabric implementation or absent APIs.",
+          "Do not change public API behavior or pinned versions."
+        ],
+        "goal": "Reconcile docs/ARCHITECTURE.md, docs/ACCEPTANCE.md, and docs/STATE_OWNERSHIP.md with the current pure-Java v1 contract in docs/PRODUCT.md and the existing com.manacore.core source and tests. Describe only implemented core behavior as current. Put Fabric entrypoints, resources, networking, persistence, client rendering, commands, blocks, entities, and runtime journeys in an explicitly deferred Fabric binding section. Remove mojibake diagrams and stale absent-class claims without changing public API semantics.",
+        "id": "reconcile-core-documents",
+        "kind": "coding",
+        "limits": {
+          "max_tool_calls": 16,
+          "max_verifiers": 1,
+          "model_context_tokens": 100000,
+          "model_output_tokens": 32768,
+          "model_session_tokens": 180000,
+          "model_timeout_seconds": 1200,
+          "output_chars": 16000,
+          "packet_chars": 120000,
+          "verifier_timeout_seconds": 300
+        },
+        "model": {
+          "capability": "coding",
+          "importance": "critical",
+          "profile": "devstral-small"
+        },
+        "target": "initiatives/mc-mod-core",
+        "v": 2,
+        "verifiers": [
+          {
+            "argv": [
+              "{python}",
+              "context/tools/verify_core_docs.py"
+            ],
+            "id": "core-documents"
+          }
+        ],
+        "write_roots": [
+          "docs/ARCHITECTURE.md",
+          "docs/ACCEPTANCE.md",
+          "docs/STATE_OWNERSHIP.md"
+        ]
+      }
+    },
+    {
+      "blocked": null,
+      "id": "reconcile-core-inventory",
+      "state": "completed",
+      "task": {
+        "allowed_commands": [
+          [
+            "{python}",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-v"
+          ]
+        ],
+        "context": [
+          {
+            "path": "docs/NEXT_TASKS.md"
+          },
+          {
+            "path": "mod-spec.json"
+          }
+        ],
+        "depends_on": [
+          "reconcile-core-documents"
+        ],
+        "done": [
+          "engineer_artifacts equals the complete deterministic inventory of 14 current production files and eight current test files.",
+          "Every declared engineering artifact exists and compiles.",
+          "All eight standalone test suites pass.",
+          "Every field outside engineer_artifacts is unchanged."
+        ],
+        "forbidden": [
+          "Do not edit source, tests, documents, schemas, assets, controller state, or verifier scripts.",
+          "Do not add nonexistent entrypoints, build files, client classes, or resource paths.",
+          "Do not change pinned versions, identifiers, creative artifacts, or verifier IDs."
+        ],
+        "goal": "Update only mod-spec.json engineer_artifacts so it exactly enumerates every existing Java production file under src/main/java/com/manacore/core followed by every existing Java test file under src/test/java/com/manacore/core, with each group in lexicographic path order. Preserve every other field exactly and do not invent entrypoints, build files, client classes, or resource paths.",
+        "id": "reconcile-core-inventory",
+        "kind": "coding",
+        "limits": {
+          "max_tool_calls": 12,
+          "max_verifiers": 1,
+          "model_context_tokens": 60000,
+          "model_output_tokens": 16384,
+          "model_session_tokens": 120000,
+          "model_timeout_seconds": 900,
+          "output_chars": 12000,
+          "packet_chars": 120000,
+          "verifier_timeout_seconds": 300
+        },
+        "model": {
+          "capability": "coding",
+          "importance": "normal",
+          "profile": "devstral-small"
+        },
+        "target": "initiatives/mc-mod-core",
+        "v": 2,
+        "verifiers": [
+          {
+            "argv": [
+              "{python}",
+              "context/tools/verify_core_inventory.py"
+            ],
+            "id": "core-inventory"
+          }
+        ],
+        "write_roots": [
+          "mod-spec.json"
+        ]
+      }
+    },
+    {
+      "blocked": null,
+      "id": "plan-fabric-26-2-binding",
+      "state": "completed",
+      "task": {
+        "allowed_commands": [
+          [
+            "{python}",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-v"
+          ]
+        ],
+        "context": [
+          {
+            "path": "docs/PRODUCT.md"
+          },
+          {
+            "path": "docs/ARCHITECTURE.md"
+          },
+          {
+            "path": "docs/STATE_OWNERSHIP.md"
+          }
+        ],
+        "depends_on": [
+          "reconcile-core-documents",
+          "reconcile-core-inventory"
+        ],
+        "done": [
+          "docs/FABRIC_BINDING_PLAN.md still passes context/tools/verify_fabric_binding_plan.py.",
+          "The final line is exactly: Only after these decisions are approved may the bootstrap task be materialized.",
+          "No other document content changes."
+        ],
+        "forbidden": [
+          "Do not edit source, tests, metadata, resources, schemas, controller state, or verifier scripts.",
+          "Do not implement Fabric integration, invent current entrypoints, or change public core API behavior.",
+          "Do not claim that unimplemented Fabric, Gradle, Loom, networking, persistence, client, command, block, or entity code already exists."
+        ],
+        "goal": "Make one minimal edit to docs/FABRIC_BINDING_PLAN.md. Append this exact final sentence after the existing numbered decision list: Only after these decisions are approved may the bootstrap task be materialized. Do not change any other text. Then stop.",
+        "id": "plan-fabric-26-2-binding",
+        "kind": "planning",
+        "limits": {
+          "max_tool_calls": 12,
+          "max_verifiers": 1,
+          "model_context_tokens": 256000,
+          "model_output_tokens": 8192,
+          "model_session_tokens": 456000,
+          "model_timeout_seconds": 900,
+          "output_chars": 9000,
+          "packet_chars": 40000,
+          "verifier_timeout_seconds": 300
+        },
+        "model": {
+          "capability": "planning",
+          "importance": "high",
+          "profile": "devstral-small"
+        },
+        "target": "initiatives/mc-mod-core",
+        "v": 2,
+        "verifiers": [
+          {
+            "argv": [
+              "{python}",
+              "context/tools/verify_fabric_binding_plan.py"
+            ],
+            "id": "fabric-binding-plan"
+          }
+        ],
+        "write_roots": [
+          "docs/FABRIC_BINDING_PLAN.md"
+        ]
+      }
+    }
+  ],
+  "v": 3
 }

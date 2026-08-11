@@ -33,7 +33,7 @@
     "context": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 24,
+      "maxItems": 12,
       "items": {
         "oneOf": [
           {
@@ -97,10 +97,10 @@
         "packet_chars": {"type": "integer", "minimum": 256, "maximum": 1000000},
         "output_chars": {"type": "integer", "minimum": 128, "maximum": 1000000},
         "model_context_tokens": {"type": "integer", "minimum": 1024, "maximum": 256000},
-        "model_session_tokens": {"type": "integer", "minimum": 1024, "maximum": 1000000},
+        "model_session_tokens": {"type": "integer", "minimum": 1024, "maximum": 456000},
         "model_output_tokens": {"type": "integer", "minimum": 32, "maximum": 256000},
         "model_timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
-        "max_tool_calls": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "max_tool_calls": {"type": "integer", "minimum": 1, "maximum": 24},
         "max_verifiers": {"type": "integer", "minimum": 0, "maximum": 32},
         "verifier_timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600}
       }

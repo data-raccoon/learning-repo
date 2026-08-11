@@ -1,9 +1,24 @@
 # MC-Mod staged workflow
 
-Current bounded-slice status is recorded in `.mc-mod-agents/STATUS.md` and mana
-world-lifecycle ownership is defined in `docs/STATE_OWNERSHIP.md`.
+Mana world-lifecycle ownership is defined in `docs/STATE_OWNERSHIP.md`.
 
-This directory prepares bounded proposal and implementation packets for a Fabric 26.2 mod. It deliberately does not run a worker graph. The root advances one phase at a time and uses `model-execution-harness/core/` for packing, routing, execution, acknowledgement, and release gating.
+This directory contains a Fabric 26.2 initiative controlled exclusively by
+`orchestration.json`. The root advances one bounded task at a time with the v3
+controller in `model-execution-harness/core/`; it does not use `.mc-mod-agents`
+state or the manual packet lifecycle in `manage.py`.
+
+## Controller Authority
+
+Use only the initiative controller:
+
+```powershell
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" model-execution-harness\core\harness.py status initiatives\mc-mod-core --repo .
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" model-execution-harness\core\harness.py run initiatives\mc-mod-core --repo .
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" model-execution-harness\core\harness.py approve initiatives\mc-mod-core --task <task-id> --repo .
+```
+
+The manual commands below are retained only as historical reference. They do
+not control task eligibility, evidence, approval, or state for this initiative.
 
 ## Pinned toolchain
 
@@ -16,7 +31,7 @@ This directory prepares bounded proposal and implementation packets for a Fabric
 
 Changing a pin requires explicit human approval and a schema/template/test update. A generated official Fabric project should supply the Gradle wrapper, including the binary `gradle-wrapper.jar`; a model must not synthesize or download that binary.
 
-## Lifecycle
+## Historical Lifecycle Reference
 
 All Python commands use the repository-required interpreter.
 

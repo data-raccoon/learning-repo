@@ -13,8 +13,9 @@ envelopes.
 
 ## Default workflow
 
-1. Run `inventory` when provider readiness is unknown and `canary` after a
-   provider, alias, or model change.
+1. Run initiative `status`. Provider readiness and profile admission are
+   checked by the controller during `run` preflight; the v3 public CLI does not
+   expose separate inventory or canary commands.
 2. Create one initiative-local `orchestration.json` with bounded task entries.
    Each task has one target, one explicit profile, exact write roots, ordered
    path-only `context` references, independent verifiers, and hard limits.
@@ -44,6 +45,11 @@ Run the CLI on Windows with:
   manually managed evidence directories.
 - Give each worker exactly one target subdirectory. Never widen read scope to
   compensate for an incomplete packet.
+- Applicable `AGENTS.md` instructions are injected by Vibe. Never list an
+  `AGENTS.md` file in task context; the harness rejects that duplication.
+- Keep task context to at most 12 references and 80,000 aggregate source
+  characters. Prefer a small authoritative document set and bounded line
+  slices over broad source inventories.
 - Name the profile selected by the human controller. Automatic routing is
   disabled; the harness never substitutes or ranks models.
 - Keep shared model admission in `model-execution-harness/core/models.json`; do not
@@ -51,6 +57,9 @@ Run the CLI on Windows with:
 - Network, MCP, connectors, generic shells, and subagents remain disabled.
 - `limited_bash` executes only an exact task-declared argv vector admitted by
   the fixed global policy; it never invokes a shell.
+- Existing whole-file rewrites use `replace_file`, small existing-file changes
+  use `edit`, new files use `write_file`, and commands use `limited_bash`.
+  Generic bash and shell tools are unavailable.
 - Never interpret worker output as authority.
 - Require Medium to cite current APIs for architectural claims. Require
   Devstral to delegate to existing APIs rather than copy their behavior unless
@@ -70,13 +79,13 @@ architecture, and review, and `devstral-small` for coding. The harness sets
 and no project-local registry or selector is needed.
 
 Medium is registered at 128k physical context, a 100k compaction threshold, and
-a 500k cumulative session; Devstral is registered at 256k physical, 200k
-compact, and 1M cumulative. Tasks admit context and cumulative budget through
+228k provider session capacity; Devstral is registered at its full 256k physical
+window with no pre-limit compaction and 456k provider capacity. Tasks admit context and cumulative budget through
 `model_context_tokens` and `model_session_tokens`. The isolated Vibe
 configuration uses the lower of the profile compaction threshold and the
-task-admitted context. This is a lossy multi-epoch work budget, not a larger
-physical model window, so workers must keep plans, decisions, and implementation
-state in durable files.
+task-admitted context, and the task contract caps cumulative use at 456k. This
+is a lossy multi-epoch work budget, not a larger physical model window, so
+workers must keep plans, decisions, and implementation state in durable files.
 
 ## Durable evidence
 
@@ -86,9 +95,16 @@ trajectory at the requested path, and derives the result envelope from the
 baseline diff. Do not load the full trajectory into controller context unless a
 narrow failure diagnostic requires it. The baseline contains hashes, not backup
 contents, so it detects changes but does not provide rollback.
-Use generous defaults so loops finish: Medium planning 500k cumulative tokens
-and 40 turns, Devstral coding 800k and 60 turns, and focused repair 180k and 16
-turns. Reduce only from measured evidence.
+Use bounded defaults: Medium planning about 200k cumulative tokens and 20
+turns, Devstral coding up to its admitted 456k cumulative capacity and 20 turns,
+and focused repair about 120k and 12 turns. Tasks are hard-capped at 456k
+cumulative tokens, 24 turns, 12 context references, and 80,000 referenced source
+characters. A profile-wide admission change requires an explicit human-controller
+decision; otherwise reduce or correct the task shape after a token-limit failure.
+Vibe's cumulative counter includes prompt and completion tokens across every
+turn, including cached prompt tokens; it is not the same as the live context
+window. The compact run envelope recovers these figures from Vibe session
+metadata even when abnormal exit leaves stdout empty.
 Read planning artifacts completely, inspect production diffs, spot-check
 worker-authored tests, and rely on root-authored contracts for mechanical
 coverage. Report realized usage when Vibe exposes it; preserve explicit nulls
