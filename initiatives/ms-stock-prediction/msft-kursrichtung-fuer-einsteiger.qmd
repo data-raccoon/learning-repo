@@ -1,0 +1,962 @@
+---
+title: "Steigt oder fällt die Microsoft-Aktie morgen?"
+subtitle: "Ein erstes, vollständig nachvollziehbares Machine-Learning-Projekt"
+lang: de
+jupyter: python3
+format:
+  html:
+    toc: true
+    toc-title: "Inhalt"
+    number-sections: true
+    code-copy: true
+    code-overflow: wrap
+    embed-resources: true
+    theme: cosmo
+execute:
+  echo: true
+  warning: false
+  error: false
+---
+
+## Willkommen
+
+In diesem Kapitel bauen wir zwei kleine Vorhersagemodelle. Dafür
+brauchst du keine Programmiererfahrung. Wir erklären zuerst **warum**
+ein Schritt nötig ist und sehen uns erst danach den passenden
+Python-Code an.
+
+Unsere Frage lautet:
+
+> Ist der bereinigte Schlusskurs der Microsoft-Aktie am nächsten
+> Handelstag höher oder niedriger als heute?
+
+Wir versuchen also nicht, den exakten Preis vorherzusagen. Unser
+Ergebnis hat nur zwei mögliche Werte:
+
+```{python}
+# Text hinter einem Doppelkreuz ist ein Kommentar für Menschen.
+# Python ignoriert Kommentare.
+
+moegliche_ergebnisse = ["hoch", "runter"]
+print(moegliche_ergebnisse)
+```
+
+> **Kein Handelssignal**
+>
+> Dieses Projekt dient ausschließlich zum Lernen. Selbst ein Modell mit
+> mehr als 50 % richtigen Antworten kann häufig falschliegen. Gebühren,
+> Steuern, Nachrichten und viele weitere Einflüsse fehlen hier.
+
+
+
+## Was ist Programmcode?
+
+Programmcode ist eine genaue Arbeitsanweisung für den Computer. Python
+führt die Anweisungen einer Codezelle von oben nach unten aus.
+
+```{python}
+aktie = "Microsoft"
+print(aktie)
+```
+
+In der ersten Zeile speichern wir den Text `"Microsoft"` unter dem Namen
+`aktie`. Ein solcher Name heißt **Variable**. In der zweiten Zeile zeigt
+`print()` den gespeicherten Inhalt an.
+
+> **Merksatz**
+>
+> Eine Variable ist ein beschrifteter Behälter für einen Wert.
+
+
+
+## Unsere Werkzeuge laden
+
+Python kann durch Pakete erweitert werden. Wir benötigen vier davon:
+
+- `pandas` für Tabellen,
+- `numpy` für Zahlen und Wahr/Falsch-Werte,
+- `matplotlib` für Diagramme,
+- `scikit-learn` für die Vorhersagemodelle.
+
+```{python}
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+```
+
+`as pd` und `as plt` vergeben kurze Spitznamen. So müssen wir die langen
+Paketnamen später nicht immer ausschreiben.
+
+Für gut lesbare Diagramme legen wir außerdem Farben fest. Diese Zeilen
+verändern nur das Aussehen, nicht die Berechnungen.
+
+```{python}
+BLAU = "#2563eb"
+GRUEN = "#16a34a"
+ROT = "#dc2626"
+GRAU = "#64748b"
+
+plt.style.use("seaborn-v0_8-whitegrid")
+```
+
+
+
+## Die Kursdaten einlesen
+
+Die bereits heruntergeladene Datei `msft_daily.csv` enthält ungefähr
+drei Jahre Microsoft-Tageskurse. CSV ist ein einfaches Dateiformat für
+Tabellen.
+
+```{python}
+datei = Path("data/msft_daily.csv")
+
+kurse = pd.read_csv(
+    datei,
+    parse_dates=["date"]
+)
+```
+
+Die Funktion `pd.read_csv()` liest die Datei. `parse_dates=["date"]`
+sagt pandas, dass die Spalte `date` echte Datumswerte enthält.
+
+Mit `head()` betrachten wir die ersten fünf Zeilen:
+
+```{python}
+kurse.head()
+```
+
+Jede Zeile beschreibt einen Handelstag:
+
+| Spalte      | Bedeutung                                                  |
+|-------------|------------------------------------------------------------|
+| `date`      | Datum des Handelstags                                      |
+| `open`      | erster Kurs des Tages                                      |
+| `high`      | höchster Kurs des Tages                                    |
+| `low`       | niedrigster Kurs des Tages                                 |
+| `close`     | letzter Kurs des Tages                                     |
+| `adj_close` | um Aktiensplits und Ausschüttungen bereinigter Schlusskurs |
+| `volume`    | Anzahl der gehandelten Aktien                              |
+
+Wir prüfen, wie viele Tage vorhanden sind und welchen Zeitraum sie
+abdecken:
+
+```{python}
+print("Anzahl Handelstage:", len(kurse))
+print("Erster Tag:", kurse["date"].min().date())
+print("Letzter Tag:", kurse["date"].max().date())
+```
+
+> **Warum gibt es weniger Zeilen als Kalendertage?**
+>
+> An Wochenenden und Börsenfeiertagen findet kein regulärer Handel
+> statt. Ein „Tag“ bedeutet in diesem Kapitel deshalb immer
+> **Handelstag**.
+
+
+## Den Kursverlauf ansehen
+
+Eine Tabelle ist exakt, aber ein Diagramm macht Entwicklungen leichter
+sichtbar.
+
+```{python}
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(kurse["date"], kurse["adj_close"], color=BLAU)
+ax.set(title="Microsoft-Aktie", xlabel="Datum", ylabel="Kurs in US-Dollar")
+plt.show()
+```
+
+Die waagerechte x-Achse zeigt die Zeit. Die senkrechte y-Achse zeigt den
+Kurs. Dieses Bild beschreibt nur die Vergangenheit – es ist noch keine
+Vorhersage.
+
+
+## Was bedeutet „morgen hoch“?
+
+Für jeden Tag vergleichen wir den heutigen Schlusskurs mit dem
+Schlusskurs des nächsten Handelstags.
+
+```{python}
+kurse["schlusskurs_morgen"] = kurse["adj_close"].shift(-1)
+kurse["datum_morgen"] = kurse["date"].shift(-1)
+
+kurse["morgen_hoch"] = np.where(
+    kurse["schlusskurs_morgen"].notna(),
+    kurse["schlusskurs_morgen"] > kurse["adj_close"],
+    np.nan
+)
+```
+
+`shift(-1)` verschiebt den morgigen Kurs gedanklich eine Zeile nach
+oben. So stehen der heutige und der morgige Wert in derselben
+Tabellenzeile.
+
+```{python}
+beispiel = kurse[[
+    "date",
+    "adj_close",
+    "schlusskurs_morgen",
+    "morgen_hoch"
+]].head(6).copy()
+
+beispiel
+```
+
+- `True` beziehungsweise `1` bedeutet: morgen höher.
+- `False` beziehungsweise `0` bedeutet: morgen nicht höher.
+- Für den letzten vorhandenen Tag kennen wir den nächsten Schlusskurs
+  noch nicht. Dort steht deshalb ein fehlender Wert.
+
+> **Fachbegriff: Zielvariable**
+>
+> Die Spalte `morgen_hoch` ist die Antwort, die das Modell lernen soll.
+> Im Machine Learning heißt diese Antwort **Zielvariable** oder englisch
+> *target*.
+
+
+
+## Zwei einfache Ideen
+
+Ein Modell benötigt Informationen, auf deren Grundlage es entscheidet.
+Solche Informationen heißen **Merkmale** oder englisch *features*.
+
+Wir verwenden nur zwei leicht verständliche Grundideen:
+
+1.  **Trend:** Ist der Kurs im betrachteten Zeitraum gestiegen oder
+    gefallen?
+2.  **Volatilität:** Wie stark schwankten die täglichen Kursänderungen?
+
+Beide Ideen betrachten wir in zwei Zeitfenstern:
+
+| Idee        | kurzfristig | mittelfristig |
+|-------------|------------:|--------------:|
+| Trend       |      7 Tage |       90 Tage |
+| Volatilität |      7 Tage |       90 Tage |
+
+Das ergibt vier Eingabespalten, aber weiterhin nur zwei inhaltliche
+Ideen.
+
+
+## Was ist ein Zeitfenster?
+
+Ein Zeitfenster schaut vom aktuellen Tag eine feste Anzahl Handelstage
+zurück.
+
+```{python}
+fig, ax = plt.subplots(figsize=(10, 2.2))
+ax.hlines(1, 0, 90, color=GRAU, linewidth=8, label="90 Tage")
+ax.hlines(0.65, 83, 90, color=GRUEN, linewidth=8, label="7 Tage")
+ax.scatter([90], [1], color=ROT, s=90, zorder=3)
+ax.text(90, 1.25, "heute", ha="center")
+ax.set(xlim=(-2, 94), ylim=(0.3, 1.5), xlabel="zurückliegende Handelstage")
+ax.set_yticks([])
+ax.legend(loc="lower left", ncols=2)
+plt.show()
+```
+
+Für jeden neuen Handelstag verschiebt sich das Fenster um einen Tag
+weiter. Es enthält immer nur Informationen, die zu diesem Zeitpunkt
+bereits bekannt sind.
+
+
+
+## Trend berechnen
+
+Der Trend ist die prozentuale Änderung zwischen zwei Kursen.
+
+```{python}
+kurse["trend_7d"] = kurse["adj_close"].pct_change(7)
+kurse["trend_90d"] = kurse["adj_close"].pct_change(90)
+```
+
+Ein Wert von `0.05` bedeutet plus 5 %. Ein Wert von `-0.05` bedeutet
+minus 5 %.
+
+```{python}
+kurse[["date", "trend_7d", "trend_90d"]].dropna().head()
+```
+
+
+
+## Volatilität berechnen
+
+Zuerst berechnen wir die Kursänderung jedes einzelnen Tages:
+
+```{python}
+tagesrendite = kurse["adj_close"].pct_change()
+```
+
+Anschließend misst `rolling(...).std()` die typische Schwankungsstärke
+innerhalb des jeweiligen Fensters:
+
+```{python}
+kurse["volatility_7d"] = tagesrendite.rolling(7).std()
+kurse["volatility_90d"] = tagesrendite.rolling(90).std()
+```
+
+Je größer die Volatilität, desto stärker schwankte der Kurs. Sie sagt
+nicht, ob der Kurs stieg oder fiel – nur, wie unruhig die Bewegung war.
+
+```{python}
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(kurse["date"], kurse["volatility_7d"], label="7 Tage", color=GRUEN)
+ax.plot(kurse["date"], kurse["volatility_90d"], label="90 Tage", color=BLAU)
+ax.set(xlabel="Datum", ylabel="Volatilität")
+ax.legend()
+plt.show()
+```
+
+
+## Die fertige Lerntabelle
+
+Wir notieren die Namen unserer vier Merkmale an einer zentralen Stelle:
+
+```{python}
+MERKMALE = [
+    "trend_7d",
+    "volatility_7d",
+    "trend_90d",
+    "volatility_90d"
+]
+```
+
+Am Anfang fehlen 90-Tage-Werte, weil noch keine 90 früheren Handelstage
+vorhanden sind. Am Ende fehlt die Antwort für morgen. Diese
+unvollständigen Zeilen entfernen wir:
+
+```{python}
+daten = kurse.dropna(
+    subset=MERKMALE + ["morgen_hoch"]
+).copy()
+
+daten["morgen_hoch"] = daten["morgen_hoch"].astype(int)
+```
+
+```{python}
+print("Vollständige Lernbeispiele:", len(daten))
+daten[["date"] + MERKMALE + ["morgen_hoch"]].head()
+```
+
+> **Eine Zeile ist eine historische Übungsfrage**
+>
+> Die vier Merkmale enthalten nur Informationen bis zum jeweiligen Tag.
+> Die Zielvariable enthält die später bekannt gewordene Antwort für den
+> folgenden Handelstag.
+
+
+## Training und Test zeitlich trennen
+
+Ein Modell soll nicht nur bekannte Beispiele auswendig lernen. Wir
+trainieren es deshalb mit den älteren 80 % der Daten und prüfen es
+anschließend mit den neueren 20 %.
+
+```{python}
+trennpunkt = int(len(daten) * 0.8)
+
+training = daten.iloc[:trennpunkt]
+test = daten.iloc[trennpunkt:]
+```
+
+`iloc` wählt Zeilen anhand ihrer Position. Vor dem Trennpunkt liegen die
+Trainingsdaten, danach die Testdaten.
+
+```{python}
+fig, ax = plt.subplots(figsize=(10, 2.1))
+ax.barh([0], [len(training)], color=BLAU, label="Training")
+ax.barh([0], [len(test)], left=[len(training)], color=GRUEN, label="Test")
+ax.set(xlabel="Lernbeispiele", yticks=[])
+ax.legend(loc="upper center", ncols=2)
+plt.show()
+```
+
+```{python}
+print("Training:", len(training), "Tage")
+print("Test:", len(test), "Tage")
+print("Erster vorhergesagter Testtag:", test["datum_morgen"].min().date())
+```
+
+> **Warum wir nicht zufällig mischen**
+>
+> Bei einer zufälligen Aufteilung könnte das Modell aus späteren
+> Börsenphasen lernen und auf frühere Tage geprüft werden. Das wäre
+> keine realistische Simulation einer Vorhersage.
+
+
+## Eingaben und Antworten trennen
+
+In scikit-learn heißt die Tabelle mit Eingaben üblicherweise `X`. Die
+bekannte Antwort heißt `y`.
+
+```{python}
+X_training = training[MERKMALE]
+y_training = training["morgen_hoch"]
+
+X_test = test[MERKMALE]
+y_test = test["morgen_hoch"]
+```
+
+
+## Zuerst eine sehr einfache Baseline
+
+Bevor wir Machine Learning bewerten, benötigen wir einen einfachen
+Vergleichsmaßstab. Unsere Baseline sagt an jedem Testtag nur:
+
+> Morgen steigt der Kurs.
+
+```{python}
+from sklearn.metrics import accuracy_score
+
+baseline_vorhersage = np.ones(len(y_test), dtype=int)
+baseline_accuracy = accuracy_score(y_test, baseline_vorhersage)
+
+print(f"Baseline-Trefferquote: {baseline_accuracy:.1%}")
+```
+
+`accuracy_score()` berechnet den Anteil richtiger Antworten. Eine
+Trefferquote von beispielsweise 49 % bedeutet: 49 von 100 Vorhersagen
+waren richtig.
+
+> **Merksatz**
+>
+> Ein Machine-Learning-Modell ist erst interessant, wenn es eine
+> sinnvolle, einfache Vergleichsregel schlägt.
+
+
+## Modell 1: logistische Regression
+
+Die **logistische Regression** ist ein lineares Klassifikationsmodell.
+Sie gibt jedem Merkmal ein Gewicht und berechnet daraus eine
+Wahrscheinlichkeit für „morgen hoch“.
+
+Vor dem Lernen bringt der `StandardScaler` die unterschiedlich großen
+Zahlen auf eine vergleichbare Skala. Eine `Pipeline` verbindet
+Skalierung und Modell zu einem gemeinsamen Ablauf.
+
+```{python}
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+lineares_modell = Pipeline([
+    ("skalieren", StandardScaler()),
+    ("lernen", LogisticRegression(max_iter=2000, random_state=42))
+])
+```
+
+Jetzt lernt das Modell aus den älteren Beispielen:
+
+```{python}
+lineares_modell.fit(X_training, y_training)
+```
+
+`fit()` bedeutet bei scikit-learn immer **lernen**. Danach darf das
+Modell die neueren, bisher nicht zum Lernen verwendeten Tage
+vorhersagen:
+
+```{python}
+linear_vorhersage = lineares_modell.predict(X_test)
+linear_accuracy = accuracy_score(y_test, linear_vorhersage)
+
+print(f"Lineares Modell: {linear_accuracy:.1%}")
+```
+
+Das Resultat liegt unter der Baseline. Das ist kein Programmierfehler,
+sondern ein wichtiges Ergebnis: Plausible Eingaben garantieren keine
+gute Prognose.
+
+
+## Modell 2: ein kleiner Entscheidungsbaum
+
+Ein **Entscheidungsbaum** stellt nacheinander Ja/Nein-Fragen. Zum
+Beispiel:
+
+> War die Volatilität der letzten 90 Tage kleiner als ein bestimmter
+> Wert?
+
+Wir begrenzen den Baum bewusst auf zwei Ebenen. Dadurch bleibt er
+übersichtlich.
+
+```{python}
+from sklearn.tree import DecisionTreeClassifier
+
+baum_modell = DecisionTreeClassifier(
+    max_depth=2,
+    min_samples_leaf=30,
+    random_state=42
+)
+
+baum_modell.fit(X_training, y_training)
+```
+
+- `max_depth=2`: höchstens zwei Entscheidungsebenen,
+- `min_samples_leaf=30`: jede Endregel muss auf mindestens 30
+  Trainingstagen beruhen,
+- `random_state=42`: wiederholbare Ergebnisse.
+
+
+## Eine vorsichtige Entscheidungsschwelle
+
+Ein Modell liefert zunächst eine Wahrscheinlichkeit. Normalerweise wird
+ab 50 % „hoch“ vorhergesagt. Unser Baum verwendet eine etwas
+vorsichtigere Schwelle von 55 %. Diese Schwelle wurde ausschließlich
+innerhalb der Trainingsdaten gewählt.
+
+Der folgende, etwas längere Code probiert mehrere Schwellen in fünf
+zeitlich geordneten Trainingsabschnitten. Du musst ihn beim ersten Lesen
+noch nicht im Detail verstehen.
+
+```{python}
+#| code-fold: true
+#| code-summary: "Zusatz: So wird die Schwelle nur mit Trainingsdaten gewählt"
+
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.model_selection import TimeSeriesSplit
+
+ergebnisse = []
+aufteilungen = TimeSeriesSplit(n_splits=5)
+
+for alte_tage, spaetere_tage in aufteilungen.split(X_training):
+    teil_modell = DecisionTreeClassifier(
+        max_depth=2,
+        min_samples_leaf=30,
+        random_state=42
+    )
+    teil_modell.fit(
+        X_training.iloc[alte_tage],
+        y_training.iloc[alte_tage]
+    )
+    wahrscheinlichkeiten = teil_modell.predict_proba(
+        X_training.iloc[spaetere_tage]
+    )[:, 1]
+    ergebnisse.append((
+        y_training.iloc[spaetere_tage].to_numpy(),
+        wahrscheinlichkeiten
+    ))
+
+bekannte_antworten = np.concatenate([wert[0] for wert in ergebnisse])
+trainings_wahrscheinlichkeiten = np.concatenate([wert[1] for wert in ergebnisse])
+
+schwellen_ergebnisse = []
+for kandidat in np.arange(0.35, 0.76, 0.01):
+    kandidaten_vorhersage = trainings_wahrscheinlichkeiten >= kandidat
+    wert = balanced_accuracy_score(
+        bekannte_antworten,
+        kandidaten_vorhersage
+    )
+    schwellen_ergebnisse.append((wert, float(kandidat)))
+
+cv_score, schwelle = max(schwellen_ergebnisse)
+print(f"Gewählte Schwelle: {schwelle:.0%}")
+```
+
+Die **ausgewogene Trefferquote** behandelt „hoch“ und „runter“ gleich
+wichtig. Das verhindert, dass eine Schwelle allein durch sehr häufige
+„hoch“-Vorhersagen gut erscheint.
+
+
+## Den Entscheidungsbaum testen
+
+Wir lassen uns die Wahrscheinlichkeit für „hoch“ geben und wenden
+anschließend die gewählte Schwelle an:
+
+```{python}
+baum_wahrscheinlichkeit = baum_modell.predict_proba(X_test)[:, 1]
+baum_vorhersage = (baum_wahrscheinlichkeit >= schwelle).astype(int)
+
+baum_accuracy = accuracy_score(y_test, baum_vorhersage)
+print(f"Entscheidungsbaum: {baum_accuracy:.1%}")
+```
+
+
+## Den gelernten Baum ansehen
+
+```{python}
+from sklearn.tree import plot_tree
+
+fig, ax = plt.subplots(figsize=(12, 6))
+plot_tree(
+    baum_modell,
+    feature_names=MERKMALE,
+    class_names=["runter", "hoch"],
+    filled=True,
+    rounded=True,
+    precision=4,
+    ax=ax
+)
+plt.show()
+```
+
+So liest man das Bild:
+
+1.  Wir beginnen immer im obersten Kasten.
+2.  Ist die Frage wahr, gehen wir nach links; sonst nach rechts.
+3.  Im letzten Kasten steht die vom Baum bevorzugte Klasse.
+4.  `samples` nennt die Anzahl der Trainingstage in diesem Kasten.
+
+> **Gelernte Grenze, kein Börsengesetz**
+>
+> Eine Grenze wie `volatility_90d <= 0.0193` wurde aus diesem begrenzten
+> Trainingszeitraum gelernt. Sie ist keine dauerhaft gültige Marktregel.
+
+
+## Alle Methoden fair vergleichen
+
+Neben der normalen Trefferquote zeigen wir die ausgewogene Trefferquote.
+Sie berechnet zunächst getrennt, wie gut „hoch“ und „runter“ erkannt
+wurden, und mittelt anschließend beide Werte.
+
+```{python}
+linear_balanced = balanced_accuracy_score(y_test, linear_vorhersage)
+baum_balanced = balanced_accuracy_score(y_test, baum_vorhersage)
+
+vergleich = pd.DataFrame({
+    "Methode": ["Immer hoch", "Logistische Regression", "Entscheidungsbaum"],
+    "Trefferquote": [baseline_accuracy, linear_accuracy, baum_accuracy],
+    "Ausgewogene Trefferquote": [0.5, linear_balanced, baum_balanced]
+})
+
+vergleich.style.format({
+    "Trefferquote": "{:.1%}",
+    "Ausgewogene Trefferquote": "{:.1%}"
+})
+```
+
+```{python}
+fig, ax = plt.subplots(figsize=(9, 4))
+farben = [GRAU, BLAU, GRUEN]
+ax.bar(vergleich["Methode"], vergleich["Trefferquote"], color=farben)
+ax.axhline(baseline_accuracy, color=ROT, linestyle="--", label="Baseline")
+ax.set(ylabel="Trefferquote", ylim=(0, 0.65))
+ax.yaxis.set_major_formatter(lambda wert, position: f"{wert:.0%}")
+ax.legend()
+plt.xticks(rotation=10)
+plt.show()
+```
+
+Der kleine Entscheidungsbaum schlägt in diesem Test die Baseline. Die
+lineare Regression schafft das nicht.
+
+
+## Richtige und falsche Antworten zählen
+
+Eine Trefferquote allein verrät nicht, welche Fehler gemacht wurden.
+Deshalb zählen wir vier Fälle:
+
+```{python}
+from sklearn.metrics import confusion_matrix
+
+matrix = confusion_matrix(y_test, baum_vorhersage)
+
+fehler_tabelle = pd.DataFrame(
+    matrix,
+    index=["Tatsächlich runter", "Tatsächlich hoch"],
+    columns=["Vorhergesagt runter", "Vorhergesagt hoch"]
+)
+
+fehler_tabelle
+```
+
+Die Zahlen auf der Hauptdiagonale – oben links und unten rechts – sind
+richtige Antworten. Die beiden anderen Felder sind Fehler. Diese Tabelle
+heißt in der Fachsprache **Konfusionsmatrix**.
+
+```{python}
+#| label: fig-konfusionsmatrix
+#| fig-cap: "Die vier möglichen Ergebnisse des Entscheidungsbaums."
+#| fig-width: 7
+#| fig-height: 4.8
+#| out-width: "100%"
+#| code-fold: true
+#| code-summary: "Code für diese Grafik anzeigen"
+
+fig, ax = plt.subplots(figsize=(7, 4.8))
+ax.imshow(matrix, cmap="Blues", vmin=0, vmax=matrix.max())
+
+for zeile in range(2):
+    for spalte in range(2):
+        wert = matrix[zeile, spalte]
+        schriftfarbe = "white" if wert > matrix.max() / 2 else "#0f172a"
+        ax.text(
+            spalte, zeile, str(wert),
+            ha="center", va="center",
+            fontsize=26, fontweight="bold",
+            color=schriftfarbe
+        )
+
+ax.set_xticks([0, 1], labels=["runter", "hoch"])
+ax.set_yticks([0, 1], labels=["runter", "hoch"])
+ax.set_xlabel("Vorhersage des Modells", fontsize=11, labelpad=10)
+ax.set_ylabel("Tatsächliches Ergebnis", fontsize=11, labelpad=10)
+ax.set_title("Welche Vorhersagen waren richtig?", fontsize=14, pad=14)
+ax.tick_params(axis="both", length=0, labelsize=11)
+ax.grid(False)
+
+for rand in ax.spines.values():
+    rand.set_visible(False)
+
+plt.show()
+```
+
+
+## Eine aktuelle experimentelle Prognose
+
+Für eine aktuelle Vorhersage darf das endgültige Modell aus allen Tagen
+lernen, deren Antwort bereits bekannt ist. Danach werten wir die
+Merkmale des letzten vorhandenen Tages aus.
+
+```{python}
+endgueltiger_baum = DecisionTreeClassifier(
+    max_depth=2,
+    min_samples_leaf=30,
+    random_state=42
+)
+
+endgueltiger_baum.fit(daten[MERKMALE], daten["morgen_hoch"])
+```
+
+```{python}
+letzter_tag = kurse.dropna(subset=MERKMALE).tail(1)
+
+chance_hoch = endgueltiger_baum.predict_proba(
+    letzter_tag[MERKMALE]
+)[:, 1][0]
+
+richtung = "hoch" if chance_hoch >= schwelle else "runter"
+
+print("Informationen bis:", letzter_tag["date"].iloc[0].date())
+print(f"Geschätzte Wahrscheinlichkeit für hoch: {chance_hoch:.1%}")
+print("Experimentelle Vorhersage:", richtung)
+```
+
+> **Was diese Ausgabe nicht bedeutet**
+>
+> Sie bedeutet nicht, dass Microsoft mit der angezeigten Sicherheit
+> steigen oder fallen wird. Sie zeigt lediglich, wie unser kleines
+> Lernmodell die vier historischen Merkmale einordnet.
+
+
+## Wie finden wir sinnvolle Merkmale?
+
+Unsere bisherigen Merkmale – Trend und Volatilität über 7 und 90 Tage –
+sind nicht durch ein Naturgesetz vorgegeben. Wir haben sie als einfache
+und plausible **Vermutungen** ausgewählt:
+
+- Vielleicht enthält eine jüngste Kursbewegung Informationen über den
+  nächsten Handelstag.
+- Vielleicht verhält sich der Kurs in ruhigen Phasen anders als in stark
+  schwankenden Phasen.
+- Vielleicht sind kurzfristige und mittelfristige Bewegungen
+  unterschiedlich nützlich.
+
+Das Modell prüft diese Vermutungen. Es beweist aber nicht, dass sie
+dauerhaft gelten oder einen Kurs verursachen.
+
+> **Fachbegriff: Feature Engineering**
+>
+> Feature Engineering bedeutet, Rohdaten in messbare Informationen zu
+> verwandeln, die zu einer begründeten Vermutung über das Ziel passen.
+
+### Eine Idee wird zu einem Merkmal
+
+Nehmen wir die Vermutung:
+
+> Eine Aktie könnte sich anders verhalten, wenn sie zuletzt viel stärker
+> als der Gesamtmarkt gestiegen ist.
+
+Der reine Microsoft-Kurs reicht dafür nicht. Wir würden zusätzlich einen
+Marktindex benötigen und daraus beispielsweise berechnen:
+
+``` text
+Microsoft-Rendite der letzten 7 Tage
+minus
+Marktrendite der letzten 7 Tage
+= relative Stärke
+```
+
+Aus einer inhaltlichen Idee wird so eine konkrete Zahl, die das Modell
+verwenden kann. Ob diese Zahl wirklich hilft, muss anschließend getestet
+werden.
+
+
+### Der saubere Experimentierkreislauf
+
+```{python}
+#| label: fig-feature-engineering
+#| fig-cap: "Vier Schritte vom ersten Gedanken bis zur fairen Kontrolle."
+#| fig-width: 10
+#| fig-height: 2.7
+#| out-width: "100%"
+#| code-fold: true
+#| code-summary: "Code für diese Grafik anzeigen"
+
+from matplotlib.patches import FancyBboxPatch
+
+fig, ax = plt.subplots(figsize=(10, 2.7))
+karten = [
+    ("1", "VERMUTUNG", "Eine begründete\nIdee formulieren", BLAU),
+    ("2", "BERECHNUNG", "Die Idee als\nZahl ausdrücken", GRUEN),
+    ("3", "TRAINING", "Auf älteren\nDaten prüfen", BLAU),
+    ("4", "TEST", "Einmal auf neuen\nDaten kontrollieren", ROT)
+]
+
+for nummer, (x, (ziffer, titel, erklaerung, farbe)) in enumerate(
+    zip([0.15, 2.8, 5.45, 8.1], karten)
+):
+    karte = FancyBboxPatch(
+        (x, 0.55), 2.0, 1.5,
+        boxstyle="round,pad=0.08,rounding_size=0.12",
+        facecolor="white", edgecolor=farbe, linewidth=2.2
+    )
+    ax.add_patch(karte)
+    ax.text(x + 0.18, 1.78, ziffer, fontsize=14, weight="bold", color=farbe)
+    ax.text(x + 1.0, 1.52, titel, ha="center", fontsize=9,
+            weight="bold", color=farbe)
+    ax.text(x + 1.0, 1.0, erklaerung, ha="center", va="center",
+            fontsize=8.5, color="#0f172a", linespacing=1.2)
+    if nummer < 3:
+        ax.annotate(
+            "", xy=(x + 2.6, 1.3), xytext=(x + 2.2, 1.3),
+            arrowprops={"arrowstyle": "->", "color": GRAU, "lw": 2}
+        )
+
+ax.text(
+    5.15, 0.18,
+    "Wichtig: Der Test bleibt bis zum letzten Schritt unangetastet.",
+    ha="center", fontsize=9, weight="bold", color=ROT
+)
+ax.set(xlim=(-0.05, 10.3), ylim=(0, 2.2))
+ax.axis("off")
+plt.show()
+```
+
+Die Reihenfolge ist entscheidend:
+
+1.  Wir formulieren zuerst einen nachvollziehbaren Grund für ein neues
+    Merkmal.
+2.  Wir berechnen es ausschließlich aus Informationen, die am
+    Prognosetag bereits bekannt waren.
+3.  Wir vergleichen Varianten innerhalb der Trainingsdaten,
+    beispielsweise mit mehreren zeitlich geordneten Abschnitten.
+4.  Den Testzeitraum verwenden wir erst für die abschließende Kontrolle.
+
+Wenn wir nach jedem Versuch auf das Testergebnis schauen und immer neue
+Merkmale ausprobieren, lernen **wir Menschen** den Testzeitraum
+auswendig. Das endgültige Ergebnis wirkt dann besser, als es auf
+wirklich neuen Daten wahrscheinlich wäre.
+
+
+### Mögliche nächste Hypothesen
+
+Diese Merkmale könnten in einem späteren Experiment untersucht werden.
+Sie sind Kandidaten, keine Versprechen:
+
+| Inhaltliche Vermutung | Mögliches Merkmal | Zusätzlich benötigte Daten |
+|----|----|----|
+| Microsoft bewegt sich relativ zum Gesamtmarkt | MSFT-Rendite minus Rendite eines Marktindex | Indexkurse, z. B. Nasdaq-100 |
+| Ungewöhnlich hoher Handel könnte relevant sein | heutiges Volumen geteilt durch durchschnittliches Volumen | bereits vorhanden |
+| Eine starke Bewegung über Nacht könnte relevant sein | heutiger Eröffnungskurs relativ zum gestrigen Schlusskurs | bereits vorhanden |
+| Sehr kurzfristige Bewegungen könnten sich fortsetzen oder umkehren | Rendite des letzten Handelstags | bereits vorhanden |
+| Die Marktphase könnte eine Rolle spielen | Kurs oberhalb oder unterhalb eines langfristigen Durchschnitts | bereits vorhanden |
+| Unternehmensereignisse könnten wichtig sein | Abstand zum Ergebnisbericht | verlässlicher Ereigniskalender |
+
+Bei Nachrichten, Quartalszahlen oder Analystenschätzungen wird die
+zeitliche Korrektheit besonders schwierig. Wir müssen genau wissen,
+**wann** eine Information damals veröffentlicht wurde. Andernfalls kann
+unbemerkt Wissen aus der Zukunft in das Modell gelangen. Das nennt man
+**Datenleck** oder *data leakage*.
+
+
+### Woran erkennen wir ein besseres Merkmal?
+
+Ein Merkmal ist nicht deshalb gut, weil es kompliziert klingt oder im
+gesamten Datensatz stark mit dem Ziel zusammenhängt. Es ist
+interessanter, wenn es:
+
+- eine verständliche inhaltliche Begründung besitzt,
+- zum Prognosezeitpunkt tatsächlich verfügbar ist,
+- über mehrere zeitlich geordnete Trainingsabschnitte stabil hilft,
+- auch nach Gebühren und realistischen Annahmen nützlich bleibt,
+- schließlich auf einem unangetasteten Testzeitraum einen Vorteil zeigt.
+
+Unser Entscheidungsbaum mit 55,6 % erfüllt nur den letzten Punkt für
+einen einzigen, relativ kurzen Testzeitraum. Das ist ein interessantes
+Lernergebnis, aber noch kein belastbarer Nachweis für eine dauerhafte
+Vorhersagekraft.
+
+
+
+
+## Was haben wir gelernt?
+
+Wir haben:
+
+1.  eine CSV-Datei als Tabelle eingelesen,
+2.  den historischen Kursverlauf visualisiert,
+3.  „morgen hoch“ als Zielvariable definiert,
+4.  Trend und Volatilität über 7 und 90 Handelstage berechnet,
+5.  ältere Trainingsdaten von neueren Testdaten getrennt,
+6.  eine einfache Baseline festgelegt,
+7.  eine logistische Regression trainiert,
+8.  einen kleinen Entscheidungsbaum trainiert,
+9.  beide Modelle fair auf denselben Tagen verglichen,
+10. Feature Engineering als Prozess aus Hypothese und sauberem Test
+    verstanden.
+
+Das wichtigste Ergebnis ist nicht eine einzelne Prognose, sondern die
+Methode: Eine Vorhersage muss immer mit einer einfachen Baseline und mit
+Daten geprüft werden, die das Modell beim Lernen nicht gesehen hat.
+
+
+
+## Kleine Übungen
+
+Ändere jeweils nur eine Sache und führe danach alle Zellen erneut aus:
+
+1.  Ersetze das 7-Tage-Fenster durch 14 Tage.
+2.  Ändere `max_depth=2` auf `max_depth=3`.
+3.  Verwende eine Schwelle von 50 % statt der automatisch gewählten
+    Schwelle.
+4.  Zeichne nur das letzte Jahr des Kursverlaufs.
+5.  Notiere vor dem Ausführen, ob du eine Verbesserung oder
+    Verschlechterung erwartest. Vergleiche anschließend Erwartung und
+    Ergebnis.
+
+> **Nicht auf dem Testset herumprobieren**
+>
+> Wenn wir viele Einstellungen ausprobieren und nur die beste Testzahl
+> behalten, passen wir uns unbemerkt an das Testset an. Für ein
+> ernsthaftes Folgeprojekt bräuchten wir danach einen neuen, vollständig
+> unangetasteten Prüfzeitraum.
+
+
+## Anhang: Woher stammen die Daten?
+
+Die Hauptlektion verwendet die bereits gespeicherte CSV-Datei, weil
+Netzwerkcode vom eigentlichen Lernziel ablenkt. Der folgende Code zeigt
+optional das Prinzip eines Downloads. Er wird beim Rendern bewusst nicht
+ausgeführt.
+
+```{python}
+#| eval: false
+#| code-fold: true
+#| code-summary: "Optionaler Downloadcode"
+
+import json
+from urllib.request import urlopen
+
+url = "https://query1.finance.yahoo.com/v8/finance/chart/MSFT?..."
+
+with urlopen(url) as antwort:
+    rohe_daten = json.load(antwort)
+```
+
+Die vollständige, robuste Download- und Trainingslogik des Projekts
+steht in `train_model.py` und `train_tree_model.py`. Für die erste
+Begegnung mit Code ist die schrittweise Version in diesem Kapitel
+absichtlich leichter gehalten.
+
+## Quellcode und Projektdateien
+
+Den vollständigen Quellcode, die Quarto-Datei und die Anleitung findest du im
+[GitHub-Repository des Projekts](https://github.com/data-raccoon/learning-repo/tree/main/initiatives/ms-stock-prediction).

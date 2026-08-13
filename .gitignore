@@ -37,3 +37,18 @@ Thumbs.db
 
 *.err
 *.db
+
+# MSFT learning project: reproducible downloads, models, and Quarto runtime output.
+/initiatives/ms-stock-prediction/data/msft_yahoo.json
+/initiatives/ms-stock-prediction/data/msft_daily.csv
+/initiatives/ms-stock-prediction/outputs/
+!/initiatives/ms-stock-prediction/outputs/
+/initiatives/ms-stock-prediction/outputs/*
+!/initiatives/ms-stock-prediction/outputs/.gitkeep
+/initiatives/ms-stock-prediction/.jupyter-config/
+/initiatives/ms-stock-prediction/.jupyter-data/
+/initiatives/ms-stock-prediction/.matplotlib-cache/
+/initiatives/ms-stock-prediction/.quarto/
+/initiatives/ms-stock-prediction/*.quarto_ipynb
+/initiatives/ms-stock-prediction/*_files/
+/initiatives/ms-stock-prediction/msft-kursrichtung-fuer-einsteiger.html
