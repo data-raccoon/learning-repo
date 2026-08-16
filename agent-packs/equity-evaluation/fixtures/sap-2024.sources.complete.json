@@ -1,0 +1,256 @@
+{
+  "sources": [
+    {
+      "source_id": "sap-1",
+      "url": "https://example.com/sap/1",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "31d2652a55d2582be2cbf79f0b93389548fc74f51947fb462190ebd06a3f5474",
+      "page_count": 121,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2024,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2",
+      "url": "https://example.com/sap/2",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "fbf11d5cf3e88df6e85fda7d8c91674e9e3aebb0b78fba9edf099d9616679cb4",
+      "page_count": 122,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2023,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-3",
+      "url": "https://example.com/sap/3",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "1c9fc0b3d1303ea7fb4f280610f03635ee342ccb121f67ea16752a465fe6a29b",
+      "page_count": 123,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2022,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-4",
+      "url": "https://example.com/sap/4",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "9675e3431a59188c7ea17c8954acde6f6a4be9b164c1394684fba4e4e2e7a242",
+      "page_count": 124,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2021,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-5",
+      "url": "https://example.com/sap/5",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "3b167543e996b4eafb6ac018458d134633b7dd4c9950767cbf9aaf38ed16cfd4",
+      "page_count": 125,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2024,
+      "doc_type": "earnings_release",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": 21,
+        "immutable": false
+      }
+    },
+    {
+      "source_id": "sap-6",
+      "url": "https://example.com/sap/6",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "d486c0e2c6ee88ae88914934430bc38b57ca091c7937221f5fdf4f50e98c6aa9",
+      "page_count": 126,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2024,
+      "doc_type": "ir_presentation",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": 21,
+        "immutable": false
+      }
+    },
+    {
+      "source_id": "sap-2015",
+      "url": "https://example.com/sap/2015",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000005",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2015,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2016",
+      "url": "https://example.com/sap/2016",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2016,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2017",
+      "url": "https://example.com/sap/2017",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000007",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2017,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2018",
+      "url": "https://example.com/sap/2018",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000008",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2018,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2019",
+      "url": "https://example.com/sap/2019",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000009",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2019,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    },
+    {
+      "source_id": "sap-2020",
+      "url": "https://example.com/sap/2020",
+      "retrieved_at": "2026-08-16T18:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "page_count": 120,
+      "entity_name": "SAP SE",
+      "fiscal_year": 2020,
+      "doc_type": "annual_report",
+      "identification_method": "issuer IR archive cover-page review",
+      "verification": {
+        "entity_confirmed": true,
+        "period_confirmed": true,
+        "doc_type_confirmed": true,
+        "notes": "Fixture document identity confirmed."
+      },
+      "cache": {
+        "ttl_days": null,
+        "immutable": true
+      }
+    }
+  ]
+}

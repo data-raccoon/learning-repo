@@ -1,0 +1,3 @@
+✅ verify_sources PASSED
+Sources checked: 12
+Annual report years: 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source manifest",
+  "type": "object",
+  "required": [
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id",
+          "url",
+          "retrieved_at",
+          "sha256",
+          "page_count",
+          "entity_name",
+          "fiscal_year",
+          "doc_type",
+          "identification_method",
+          "verification",
+          "cache"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "page_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "entity_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fiscal_year": {
+            "type": "integer"
+          },
+          "doc_type": {
+            "enum": [
+              "annual_report",
+              "interim_report",
+              "earnings_release",
+              "ir_presentation",
+              "aggregator_page"
+            ]
+          },
+          "identification_method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification": {
+            "type": "object",
+            "required": [
+              "entity_confirmed",
+              "period_confirmed",
+              "doc_type_confirmed",
+              "notes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "entity_confirmed": {
+                "type": "boolean"
+              },
+              "period_confirmed": {
+                "type": "boolean"
+              },
+              "doc_type_confirmed": {
+                "type": "boolean"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          },
+          "cache": {
+            "type": "object",
+            "required": [
+              "ttl_days",
+              "immutable"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ttl_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "immutable": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

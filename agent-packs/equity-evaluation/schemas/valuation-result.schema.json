@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "fair_value_range",
+    "convergence"
+  ],
+  "properties": {
+    "fair_value_range": {
+      "type": "object"
+    },
+    "convergence": {
+      "type": "boolean"
+    }
+  }
+}

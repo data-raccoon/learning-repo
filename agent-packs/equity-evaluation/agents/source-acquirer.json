@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "source-acquirer",
+  "description": "Acquires and verifies primary research sources before extraction.",
+  "instructions": "Resolve the issuer and filing identity using the domicile strategy. Fetch ten annual reports and the latest interim report where available. Read each cover page and confirm entity, fiscal year/period, and document type; reject presentations, summaries, and machine translations when an original filing is required. Hash every downloaded file with SHA-256 and write sources.json. Then make best-effort forward-estimate searches in tiers: company guidance; IR presentations or capital-markets-day targets; freely accessible aggregator consensus mean. Record tier and origin per figure. Missing tier-three data is normal and never an acquisition error. Use infinite TTL for immutable filings and a short (normally 21-day) TTL for estimates snapshots.",
+  "permissions": {
+    "workspace": "network_egress + write downloads/; read-only elsewhere"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "version": "1.0.0",
+  "dated": "2026-08-16",
+  "criteria": [
+    {
+      "id": "revenue-cagr-10y",
+      "label": "Revenue CAGR 10y",
+      "metric_key": "revenue_cagr_10y",
+      "operator": "gt",
+      "threshold": 5,
+      "unit": "%"
+    },
+    {
+      "id": "revenue-cagr-next-3y",
+      "label": "Revenue CAGR next 3y est",
+      "metric_key": "revenue_cagr_next_3y",
+      "operator": "gt",
+      "threshold": 5,
+      "unit": "%"
+    },
+    {
+      "id": "ebit-cagr-10y",
+      "label": "EBIT CAGR 10y",
+      "metric_key": "ebit_cagr_10y",
+      "operator": "gt",
+      "threshold": 5,
+      "unit": "%"
+    },
+    {
+      "id": "ebit-cagr-next-3y",
+      "label": "EBIT CAGR next 3y est",
+      "metric_key": "ebit_cagr_next_3y",
+      "operator": "gt",
+      "threshold": 5,
+      "unit": "%"
+    },
+    {
+      "id": "net-debt-to-ebit",
+      "label": "Net financial debt",
+      "metric_key": "net_debt_to_ebit",
+      "operator": "lt",
+      "threshold": 4,
+      "unit": "x"
+    },
+    {
+      "id": "no-negative-ebit",
+      "label": "No negative EBIT year",
+      "metric_key": "has_negative_ebit_year",
+      "operator": "eq",
+      "threshold": false,
+      "unit": "boolean"
+    },
+    {
+      "id": "ebit-drawdown",
+      "label": "EBIT drawdown",
+      "metric_key": "max_ebit_drawdown",
+      "operator": "lt",
+      "threshold": 50,
+      "unit": "%"
+    },
+    {
+      "id": "roe",
+      "label": "ROE",
+      "metric_key": "roe",
+      "operator": "gt",
+      "threshold": 15,
+      "unit": "%"
+    },
+    {
+      "id": "roce",
+      "label": "ROCE",
+      "metric_key": "roce",
+      "operator": "gt",
+      "threshold": 15,
+      "unit": "%"
+    },
+    {
+      "id": "expected-return",
+      "label": "Expected annual return",
+      "metric_key": "expected_annual_return",
+      "operator": "gt",
+      "threshold": 10,
+      "unit": "%"
+    }
+  ]
+}

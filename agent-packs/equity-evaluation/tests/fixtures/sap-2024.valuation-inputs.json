@@ -1,0 +1,15 @@
+{
+  "ticker": "SAP",
+  "entry_price": 52.0,
+  "discount_rate": 0.09,
+  "terminal_pe": 25,
+  "peer_pe": 27,
+  "historical_pe": 23,
+  "forecast_fcf": [
+    3.0,
+    3.3,
+    3.6
+  ],
+  "terminal_growth": 0.03,
+  "fcf_unit": "per_share"
+}

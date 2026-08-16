@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "entry_price",
+    "discount_rate",
+    "terminal_pe",
+    "peer_pe",
+    "historical_pe"
+  ],
+  "properties": {
+    "entry_price": {
+      "type": "number"
+    },
+    "discount_rate": {
+      "type": "number"
+    },
+    "terminal_pe": {
+      "type": "number"
+    },
+    "peer_pe": {
+      "type": "number"
+    },
+    "historical_pe": {
+      "type": "number"
+    }
+  }
+}

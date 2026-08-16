@@ -1,0 +1,44 @@
+{
+  "base_fiscal_year": 2024,
+  "revenue": {
+    "fy+1": {
+      "value": 390.5,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    },
+    "fy+2": {
+      "value": 386.0,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    },
+    "fy+3": {
+      "value": 380.5,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    }
+  },
+  "ebit": {
+    "fy+1": {
+      "value": 132.77,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    },
+    "fy+2": {
+      "value": 135.1,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    },
+    "fy+3": {
+      "value": 136.98,
+      "origin": "internal",
+      "source_id": "internal-project-estimates",
+      "as_of": "2024-12-31"
+    }
+  },
+  "estimate_origin": "internal"
+}

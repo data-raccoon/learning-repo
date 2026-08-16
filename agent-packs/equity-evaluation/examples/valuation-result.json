@@ -1,0 +1,16 @@
+{
+  "ticker": "SAP",
+  "dcf_fair_value": 56.0306371517549,
+  "fmv_fair_value": 52.5,
+  "multiple_fair_values": [
+    56.7,
+    48.300000000000004
+  ],
+  "fair_value_range": {
+    "low": 48.300000000000004,
+    "high": 56.7
+  },
+  "expected_annual_return": 0.8785784496233351,
+  "convergence": true,
+  "convergence_tolerance": 0.2
+}

@@ -1,0 +1,50 @@
+{
+  "ticker": "SAP",
+  "estimates": [
+    {
+      "fiscal_year": 2025,
+        "revenue": {
+          "value": 226,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      },
+      "ebit": {
+          "value": 56,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      }
+    },
+    {
+      "fiscal_year": 2026,
+      "revenue": {
+          "value": 245,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      },
+      "ebit": {
+          "value": 64,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      }
+    },
+    {
+      "fiscal_year": 2027,
+      "revenue": {
+          "value": 265,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      },
+      "ebit": {
+          "value": 73,
+          "source": "forward consensus fixture",
+          "confidence": "estimated",
+          "origin": "consensus"
+      }
+    }
+  ]
+}

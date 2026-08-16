@@ -1,0 +1,1 @@
+Prefer audited filings, issuer reports, and clearly dated consensus sources. Record URL/document and page or section when available. Never silently infer a reported fact.

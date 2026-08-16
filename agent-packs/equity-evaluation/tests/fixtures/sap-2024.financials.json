@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "ticker": "SAP",
+  "isin": "DE0007164600",
+  "reporting_currency": "EUR",
+  "unit": "millions except per-share",
+  "fiscal_year_end": "12-31",
+  "extracted_at": "2026-08-16",
+  "extractor_run_id": "fixture-1",
+  "annual": [
+    {
+      "fiscal_year": 2015,
+      "revenue": {
+        "value": 100,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 22,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 17.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 100,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 15,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 135,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 18.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.2,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2016,
+      "revenue": {
+        "value": 112,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 25,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 19.3,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 110,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 16,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 144,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 20.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.3,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2017,
+      "revenue": {
+        "value": 124,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 28,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 21.6,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 17,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 153,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 23.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.4,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2018,
+      "revenue": {
+        "value": 136,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 31,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 23.9,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 130,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 18,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 162,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 25.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2019,
+      "revenue": {
+        "value": 148,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 34,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 26.2,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 140,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 19,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 171,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 28.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.6,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2020,
+      "revenue": {
+        "value": 160,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 37,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 28.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 150,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 20,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 180,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 30.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.7,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2021,
+      "revenue": {
+        "value": 172,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 40,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 30.8,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 160,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 21,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 189,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 33.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.8,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2022,
+      "revenue": {
+        "value": 184,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 43,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 33.1,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 170,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 22,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 198,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 35.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 1.9,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2023,
+      "revenue": {
+        "value": 196,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 46,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 35.4,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 180,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 23,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 207,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 38.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 2.0,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    },
+    {
+      "fiscal_year": 2024,
+      "revenue": {
+        "value": 208,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "ebit": {
+        "value": 49,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "net_income": {
+        "value": 37.7,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "equity": {
+        "value": 190,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "total_debt": {
+        "value": 50,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "cash": {
+        "value": 24,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "capital_employed": {
+        "value": 216,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "fcf": {
+        "value": 40.5,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "dividend_per_share": {
+        "value": 2.1,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      },
+      "shares_outstanding": {
+        "value": 120,
+        "source": "SAP-like annual report",
+        "confidence": "high"
+      }
+    }
+  ],
+  "restated": false
+}

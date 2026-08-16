@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Amended estimates",
+  "type": "object",
+  "required": [
+    "base_fiscal_year",
+    "revenue",
+    "ebit"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "base_fiscal_year": {
+      "type": "integer"
+    },
+    "revenue": {
+      "type": "object",
+      "required": [
+        "fy+1",
+        "fy+2",
+        "fy+3"
+      ],
+      "properties": {
+        "fy+1": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "fy+2": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "fy+3": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ebit": {
+      "type": "object",
+      "required": [
+        "fy+1",
+        "fy+2",
+        "fy+3"
+      ],
+      "properties": {
+        "fy+1": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "fy+2": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "fy+3": {
+          "type": "object",
+          "required": [
+            "value",
+            "origin",
+            "source_id",
+            "as_of"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "origin": {
+              "enum": [
+                "guidance",
+                "consensus",
+                "internal"
+              ]
+            },
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source identifier. For synthetic internal estimates, use a reserved identifier beginning with 'internal-' (for example, internal-project-estimates); such identifiers are exempt from manifest referential-integrity checks and require origin='internal'."
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

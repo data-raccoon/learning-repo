@@ -1,0 +1,49 @@
+{
+  "base_fiscal_year": 2024,
+  "segments": [
+    {
+      "segment": "Cloud",
+      "base_revenue_reference": "FY2024 actual Cloud revenue",
+      "growth_rate": {
+        "fy+1": 0.24,
+        "fy+2": 0.22,
+        "fy+3": 0.19
+      },
+      "rationale": "Cloud ERP migration demand, backlog conversion, and recurring-use expansion support strong but moderating growth as the base scales."
+    },
+    {
+      "segment": "Software Licenses & Support",
+      "base_revenue_reference": "FY2024 actual Software Licenses & Support revenue",
+      "growth_rate": {
+        "fy+1": 0.06,
+        "fy+2": 0.05,
+        "fy+3": 0.04
+      },
+      "rationale": "Maintenance resilience and selective license wins offset gradual mix migration toward cloud subscriptions."
+    },
+    {
+      "segment": "Services",
+      "base_revenue_reference": "FY2024 actual Services revenue",
+      "growth_rate": {
+        "fy+1": 0.09,
+        "fy+2": 0.08,
+        "fy+3": 0.07
+      },
+      "rationale": "Implementation demand follows cloud bookings, while productivity initiatives limit acceleration in the mature services base."
+    }
+  ],
+  "consolidated_margin_trajectory": {
+    "ebit_margin": {
+      "fy+1": 0.34,
+      "fy+2": 0.35,
+      "fy+3": 0.36
+    }
+  },
+  "held_constant": [
+    "FX translation",
+    "share count",
+    "tax rate",
+    "segment definitions"
+  ],
+  "analyst_notes": "Assumptions are nominal, consolidated, and intended for a three-year internal scenario; they are not management guidance."
+}

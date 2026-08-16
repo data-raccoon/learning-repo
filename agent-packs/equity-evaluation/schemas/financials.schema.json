@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ticker",
+    "isin",
+    "reporting_currency",
+    "unit",
+    "fiscal_year_end",
+    "extracted_at",
+    "extractor_run_id",
+    "annual",
+    "restated"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "ticker": {
+      "type": "string"
+    },
+    "isin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reporting_currency": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "fiscal_year_end": {
+      "type": "string"
+    },
+    "extracted_at": {
+      "type": "string"
+    },
+    "extractor_run_id": {
+      "type": "string"
+    },
+    "restated": {
+      "type": "boolean"
+    },
+    "annual": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "fiscal_year"
+        ],
+        "properties": {
+          "fiscal_year": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

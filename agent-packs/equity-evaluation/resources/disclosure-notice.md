@@ -1,0 +1,1 @@
+Disclosure: This is an automated research workflow for informational purposes only, not investment advice. Verify all data independently; outputs may contain errors and are not a recommendation.

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "id": "equity-research",
+  "kind": "workflow-pack",
+  "name": "Alle Aktien Style Equity Research",
+  "version": "1.0.0",
+  "description": "A deterministic equity research workflow pack separating fact extraction from computation and judgement.",
+  "components": {
+    "agent_definitions": [
+      {
+        "id": "business-model-analyst",
+        "path": "agents/business-model-analyst.json",
+        "description": "business-model-analyst"
+      },
+      {
+        "id": "editorial-reviewer",
+        "path": "agents/editorial-reviewer.json",
+        "description": "editorial-reviewer"
+      },
+      {
+        "id": "estimate-extractor",
+        "path": "agents/estimate-extractor.json",
+        "description": "estimate-extractor"
+      },
+      {
+        "id": "financial-extractor",
+        "path": "agents/financial-extractor.json",
+        "description": "financial-extractor"
+      },
+      {
+        "id": "management-analyst",
+        "path": "agents/management-analyst.json",
+        "description": "management-analyst"
+      },
+      {
+        "id": "moat-analyst",
+        "path": "agents/moat-analyst.json",
+        "description": "moat-analyst"
+      },
+      {
+        "id": "risk-analyst",
+        "path": "agents/risk-analyst.json",
+        "description": "risk-analyst"
+      },
+      {
+        "id": "valuation-input-extractor",
+        "path": "agents/valuation-input-extractor.json",
+        "description": "valuation-input-extractor"
+      },
+      {
+        "id": "verdict-owner",
+        "path": "agents/verdict-owner.json",
+        "description": "verdict-owner"
+      }
+    ],
+    "skills": [
+      {
+        "id": "estimate-extraction",
+        "path": "skills/estimate-extraction.md",
+        "description": "estimate-extraction"
+      },
+      {
+        "id": "financial-extraction",
+        "path": "skills/financial-extraction.md",
+        "description": "financial-extraction"
+      },
+      {
+        "id": "house-style",
+        "path": "skills/house-style.md",
+        "description": "house-style"
+      },
+      {
+        "id": "moat-taxonomy",
+        "path": "skills/moat-taxonomy.md",
+        "description": "moat-taxonomy"
+      },
+      {
+        "id": "valuation-input-extraction",
+        "path": "skills/valuation-input-extraction.md",
+        "description": "valuation-input-extraction"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "aaqs-batch-screen",
+        "path": "workflows/aaqs-batch-screen.md",
+        "description": "aaqs-batch-screen"
+      },
+      {
+        "id": "single-stock-analysis",
+        "path": "workflows/single-stock-analysis.md",
+        "description": "single-stock-analysis"
+      }
+    ],
+    "resources": [
+      {
+        "id": "aaqs-criteria",
+        "path": "resources/aaqs-criteria.json",
+        "description": "aaqs-criteria"
+      },
+      {
+        "id": "analysis-template",
+        "path": "resources/analysis-template.md",
+        "description": "analysis-template"
+      },
+      {
+        "id": "data-source-policy",
+        "path": "resources/data-source-policy.md",
+        "description": "data-source-policy"
+      },
+      {
+        "id": "disclosure-notice",
+        "path": "resources/disclosure-notice.md",
+        "description": "disclosure-notice"
+      }
+    ]
+  },
+  "entrypoints": [
+    {
+      "id": "single-stock-analysis",
+      "kind": "workflow",
+      "component": "workflow:single-stock-analysis"
+    },
+    {
+      "id": "aaqs-batch-screen",
+      "kind": "workflow",
+      "component": "workflow:aaqs-batch-screen"
+    }
+  ],
+  "verification": [
+    {
+      "id": "validate",
+      "argv": [
+        "python3",
+        "validate.py"
+      ]
+    },
+    {
+      "id": "tests",
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "tests",
+        "-q"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Estimate assumptions",
+  "type": "object",
+  "required": [
+    "base_fiscal_year",
+    "segments",
+    "consolidated_margin_trajectory",
+    "held_constant",
+    "analyst_notes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "base_fiscal_year": {
+      "type": "integer"
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "segment",
+          "base_revenue_reference",
+          "growth_rate",
+          "rationale"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "segment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base_revenue_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "growth_rate": {
+            "type": "object",
+            "required": [
+              "fy+1",
+              "fy+2",
+              "fy+3"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "fy+1": {
+                "type": "number"
+              },
+              "fy+2": {
+                "type": "number"
+              },
+              "fy+3": {
+                "type": "number"
+              }
+            }
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 20
+          }
+        }
+      }
+    },
+    "consolidated_margin_trajectory": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "ebit_margin": {
+          "type": "object",
+          "required": [
+            "fy+1",
+            "fy+2",
+            "fy+3"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "fy+1": {
+              "type": "number"
+            },
+            "fy+2": {
+              "type": "number"
+            },
+            "fy+3": {
+              "type": "number"
+            }
+          }
+        },
+        "bp_delta_per_year": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "held_constant": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "analyst_notes": {
+      "type": "string"
+    },
+    "override_sanity_bounds": {
+      "type": "object",
+      "required": [
+        "justification"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "justification": {
+          "type": "string",
+          "minLength": 20
+        }
+      }
+    }
+  }
+}
