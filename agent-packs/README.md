@@ -14,6 +14,20 @@ Every direct child pack must contain `agent-pack.json` conforming to
 - `workflow-pack` — definitions coordinated by a reusable workflow;
 - `operating-system` — roles, skills, governance, and durable domain state.
 
+## Available packs
+
+- [company-os](company-os/README.md) — reusable organizational roles, skills,
+  governance, and durable operating state.
+- [editorial](editorial/README.md) — specialist editorial roles for structural,
+  line, copy, sensitivity, and proof review.
+- [gaming-studio](gaming-studio/README.md) — bounded production workflow for
+  small-to-medium playable software game MVPs.
+- [project-start](project-start/README.md) — typed discovery, architecture,
+  review, and approval workflow for starting software projects.
+- [tabletop-campaign-studio](tabletop-campaign-studio/README.md) —
+  human-controlled tabletop campaign setup, session preparation, continuity,
+  and rules-research workflows.
+
 Canonical components use repository-relative paths and declare capabilities,
 not model names. Optional IDE or model integrations belong under an adapter
 path and are never the source of truth for the portable pack.

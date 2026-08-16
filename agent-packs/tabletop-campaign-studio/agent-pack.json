@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "tabletop-campaign-studio",
+  "kind": "workflow-pack",
+  "name": "Tabletop Campaign Studio",
+  "version": "1.0.0",
+  "description": "Prepare and maintain human-controlled tabletop campaigns through bounded setup, session, continuity, and rules workflows.",
+  "components": {
+    "agent_definitions": [
+      {"id": "campaign-architect", "path": "agent-definitions/campaign-architect.md", "description": "Own campaign premise, pressures, and coherent world preparation.", "capabilities": ["campaign-design", "planning"]},
+      {"id": "session-producer", "path": "agent-definitions/session-producer.md", "description": "Prepare one playable session from current campaign state.", "capabilities": ["session-preparation", "planning"]},
+      {"id": "continuity-curator", "path": "agent-definitions/continuity-curator.md", "description": "Propose traceable recaps, consequences, and continuity repairs.", "capabilities": ["continuity-review", "editing"]},
+      {"id": "rules-librarian", "path": "agent-definitions/rules-librarian.md", "description": "Research narrowly scoped rules questions using table-approved sources.", "capabilities": ["rules-research", "citation"]}
+    ],
+    "skills": [
+      {"id": "initialize-campaign", "path": "skills/initialize-campaign/SKILL.md", "description": "Create a campaign workspace from an approved template and premise.", "capabilities": ["campaign-setup"]},
+      {"id": "prepare-session", "path": "skills/prepare-session/SKILL.md", "description": "Prepare one bounded session without scripting player choices.", "capabilities": ["session-preparation"]},
+      {"id": "process-session-notes", "path": "skills/process-session-notes/SKILL.md", "description": "Turn raw notes into proposed canonical campaign updates.", "capabilities": ["continuity-editing"]},
+      {"id": "audit-continuity", "path": "skills/audit-continuity/SKILL.md", "description": "Detect contradictions, broken discovery paths, and dormant threads.", "capabilities": ["continuity-review"]},
+      {"id": "research-ruling", "path": "skills/research-ruling/SKILL.md", "description": "Resolve or explicitly defer one rules question with citations.", "capabilities": ["rules-research"]}
+    ],
+    "workflows": [
+      {"id": "campaign-setup", "path": "workflows/campaign-setup.md", "description": "Human-approved workflow for establishing a new campaign workspace."},
+      {"id": "recurring-session-cycle", "path": "workflows/recurring-session-cycle.md", "description": "Repeatable prepare, play, reconcile, and audit campaign cycle."}
+    ],
+    "resources": [
+      {"id": "campaign-record-contract", "path": "resources/system-neutral/campaign-record-contract.md", "description": "System-neutral ownership and record conventions for campaign state."},
+      {"id": "daggerheart-profile", "path": "resources/daggerheart/profile.md", "description": "Daggerheart vocabulary mapping and source-handling boundaries."}
+    ]
+  },
+  "entrypoints": [
+    {"id": "start-campaign", "kind": "workflow", "component": "workflow:campaign-setup"},
+    {"id": "run-session-cycle", "kind": "workflow", "component": "workflow:recurring-session-cycle"},
+    {"id": "initialize-campaign", "kind": "skill", "component": "skill:initialize-campaign"},
+    {"id": "prepare-session", "kind": "skill", "component": "skill:prepare-session"},
+    {"id": "process-session-notes", "kind": "skill", "component": "skill:process-session-notes"},
+    {"id": "audit-continuity", "kind": "skill", "component": "skill:audit-continuity"},
+    {"id": "research-ruling", "kind": "skill", "component": "skill:research-ruling"}
+  ],
+  "verification": [
+    {"id": "unit-tests", "argv": ["{python}", "-m", "unittest", "discover", "-s", "agent-packs/tabletop-campaign-studio/tests", "-v"]}
+  ]
+}
