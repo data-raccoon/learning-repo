@@ -1,0 +1,104 @@
+/*-- scss:defaults --*/
+// Data Raccoon / Data Janitor — Quarto HTML theme.
+// Palette follows data-raccoon-style-guide.md; Bootstrap defaults are overridden here.
+
+$charcoal-fur: #252A2E;
+$bin-teal: #2F7775;
+$streetlight-amber: #D6922E;
+$rust-tag: #B85C3D;
+$recycling-green: #3F8061;
+$moonlight-grey: #D9DDDA;
+$warm-concrete: #A9A39A;
+$paper-bag: #F3EFE7;
+$clean-paper: #FFFCF6;
+$night-shift: #171A1C;
+$deep-bin: #20282A;
+$pale-fur: #E8ECE9;
+$lantern-teal: #66B5AF;
+$night-amber: #F2B94B;
+$clean-green: #72B68E;
+$soft-rust: #E18464;
+$night-moonlight: #596266;
+
+$primary: $bin-teal;
+$secondary: $warm-concrete;
+$success: $recycling-green;
+$warning: $streetlight-amber;
+$danger: $rust-tag;
+$info: $bin-teal;
+$body-bg: $clean-paper;
+$body-color: $charcoal-fur;
+$font-family-sans-serif: "IBM Plex Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+$headings-font-family: $font-family-sans-serif;
+$headings-font-weight: 650;
+$link-color: $bin-teal;
+$link-hover-color: $rust-tag;
+$border-color: $moonlight-grey;
+$border-radius: .35rem;
+$border-radius-lg: .75rem;
+$code-color: $charcoal-fur;
+$code-bg: $paper-bag;
+$table-bg: $clean-paper;
+$table-striped-bg: rgba(47, 119, 117, .045);
+$table-hover-bg: rgba(47, 119, 117, .08);
+$table-border-color: $moonlight-grey;
+$blockquote-border-color: $streetlight-amber;
+$blockquote-color: $charcoal-fur;
+$navbar-bg: $charcoal-fur;
+$navbar-fg: $clean-paper;
+
+/*-- scss:rules --*/
+:root {
+  --dr-charcoal-fur: #{$charcoal-fur};
+  --dr-bin-teal: #{$bin-teal};
+  --dr-streetlight-amber: #{$streetlight-amber};
+  --dr-rust-tag: #{$rust-tag};
+  --dr-recycling-green: #{$recycling-green};
+  --dr-moonlight-grey: #{$moonlight-grey};
+  --dr-paper-bag: #{$paper-bag};
+  --dr-clean-paper: #{$clean-paper};
+  --dr-deep-bin: #{$deep-bin};
+  --dr-pale-fur: #{$pale-fur};
+}
+
+body { font-family: $font-family-sans-serif; background: $body-bg; color: $body-color; }
+#quarto-content, .page-columns { max-width: 78rem; }
+.navbar { border-bottom: 3px solid $streetlight-amber; box-shadow: 0 2px 0 rgba(37, 42, 46, .08); }
+.navbar-brand, .navbar-nav .nav-link, h1, h2, h3, h4, h5, h6 { font-family: $headings-font-family; }
+.navbar-brand { font-weight: 700; letter-spacing: -.02em; }
+h1, h2, h3, h4, h5, h6 { color: $charcoal-fur; font-weight: 650; letter-spacing: -.02em; }
+h2 { border-bottom: 1px solid $moonlight-grey; padding-bottom: .35rem; }
+a { text-decoration-thickness: .08em; text-underline-offset: .18em; }
+a:hover { color: $rust-tag; }
+:focus-visible { outline: 2px solid $lantern-teal; outline-offset: 3px; }
+::selection { background: $streetlight-amber; color: $charcoal-fur; }
+
+code, pre, .sourceCode, .cell-output, .code-with-filename { font-family: $font-family-monospace; }
+code { padding: .12em .3em; }
+pre.sourceCode, div.sourceCode { border: 1px solid $night-moonlight; border-top: 3px solid $bin-teal; border-radius: $border-radius-lg; background: $deep-bin; color: $pale-fur; }
+pre.sourceCode { padding: 1rem 1.15rem; }
+.table { --bs-table-bg: #{$clean-paper}; --bs-table-border-color: #{$moonlight-grey}; font-size: .95rem; }
+.table thead th { font-size: .8rem; letter-spacing: .07em; text-transform: uppercase; color: $charcoal-fur; background: rgba(217, 221, 218, .35); }
+.table tbody tr:hover { --bs-table-accent-bg: rgba(47, 119, 117, .08); }
+
+// Quarto native callouts mapped to From the Bin, Janitor's Note, Night Shift, Clean Signal.
+.callout { border-left-width: 5px; border-radius: $border-radius; box-shadow: 0 8px 22px rgba(37, 42, 46, .06); }
+.callout .callout-title { font-family: $headings-font-family; font-weight: 700; letter-spacing: .01em; }
+.callout .callout-icon { color: currentColor; }
+.callout-note { --bs-callout-color: #{$rust-tag}; border-left-color: $rust-tag; background-color: rgba(184, 92, 61, .09); }
+.callout-note .callout-title { color: $rust-tag; }
+.callout-note .callout-title::after { content: "  ·  FROM THE BIN"; font-family: $font-family-monospace; font-size: .72em; letter-spacing: .06em; }
+.callout-warning { --bs-callout-color: #{$bin-teal}; border-left-color: $bin-teal; background-color: rgba(47, 119, 117, .09); }
+.callout-warning .callout-title { color: $bin-teal; }
+.callout-warning .callout-title::after { content: "  ·  JANITOR'S NOTE"; font-family: $font-family-monospace; font-size: .72em; letter-spacing: .06em; }
+.callout-important { --bs-callout-color: #{$charcoal-fur}; border-left-color: $charcoal-fur; background-color: rgba(37, 42, 46, .09); }
+.callout-important .callout-title { color: $charcoal-fur; }
+.callout-important .callout-title::after { content: "  ·  NIGHT SHIFT"; font-family: $font-family-monospace; font-size: .72em; letter-spacing: .06em; }
+.callout-tip { --bs-callout-color: #{$recycling-green}; border-left-color: $recycling-green; background-color: rgba(63, 128, 97, .10); }
+.callout-tip .callout-title { color: $recycling-green; }
+.callout-tip .callout-title::after { content: "  ·  CLEAN SIGNAL · VALIDATED"; font-family: $font-family-monospace; font-size: .72em; letter-spacing: .06em; }
+
+blockquote { border-left: 4px solid $streetlight-amber; background: rgba(243, 239, 231, .7); padding: .8rem 1rem; }
+.quarto-title-block .title { color: $charcoal-fur; }
+.quarto-title-block .subtitle, .about-contents, .metadata { color: darken($warm-concrete, 22%); }

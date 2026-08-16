@@ -1,0 +1,254 @@
+% Data Raccoon / Data Janitor Beamer template
+% Master style guide implementation: candid about the bin, careful with the broom.
+% Compile with XeLaTeX or LuaLaTeX. No external icon files are required.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% --- Core packages: deliberately conservative for portability ---
+\usepackage{fontspec} % XeLaTeX/LuaLaTeX only; see font fallbacks below.
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{etoolbox}
+\usetikzlibrary{calc}
+
+% --- Canonical palette from the style guide (exact hex values) ---
+\definecolor{CharcoalFur}{HTML}{252A2E}       % primary ink / dark surfaces
+\definecolor{BinTeal}{HTML}{2F7775}           % brand accent / links / structure
+\definecolor{StreetlightAmber}{HTML}{D6922E}  % highlights / found insight
+\definecolor{RustTag}{HTML}{B85C3D}           % warnings / unresolved mess
+\definecolor{RecyclingGreen}{HTML}{3F8061}    % validated / healthy pipeline
+\definecolor{MoonlightGrey}{HTML}{D9DDDA}     % borders / dividers / muted fills
+\definecolor{WarmConcrete}{HTML}{A9A39A}      % metadata / secondary text
+\definecolor{PaperBag}{HTML}{F3EFE7}          % primary background / cards
+\definecolor{CleanPaper}{HTML}{FFFCF6}        % high-clarity reading surface
+\definecolor{NightShift}{HTML}{171A1C}        % dark-mode background
+\definecolor{DeepBin}{HTML}{20282A}           % dark cards / code surfaces
+\definecolor{PaleFur}{HTML}{E8ECE9}           % dark-mode text
+\definecolor{LanternTeal}{HTML}{66B5AF}       % dark-mode links / focus
+\definecolor{NightAmber}{HTML}{F2B94B}        % dark-mode highlights
+\definecolor{CleanGreen}{HTML}{72B68E}        % dark-mode success
+\definecolor{SoftRust}{HTML}{E18464}          % dark-mode warnings
+\definecolor{NightMoonlight}{HTML}{596266}    % dark borders / subdued rules
+
+% --- Type system ---
+% Preferred fonts are IBM Plex Sans and IBM Plex Mono. The conditional fallback
+% keeps this template buildable on machines without the IBM Plex font files.
+\IfFontExistsTF{IBM Plex Sans}{\setsansfont{IBM Plex Sans}[Scale=MatchLowercase]}{\setsansfont{Noto Sans}[Scale=MatchLowercase]}%
+\IfFontExistsTF{IBM Plex Mono}{\setmonofont{IBM Plex Mono}[Scale=MatchLowercase]}{\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]}%
+% For a manual fallback, replace the two lines above with:
+% \usefonttheme{professionalfonts} and \usepackage{lmodern} (pdfLaTeX).
+\renewcommand{\familydefault}{\sfdefault}
+
+% --- Beamer surfaces and semantic roles ---
+\setbeamercolor{normal text}{fg=CharcoalFur,bg=CleanPaper}
+\setbeamercolor{structure}{fg=BinTeal}
+\setbeamercolor{alerted text}{fg=RustTag}
+\setbeamercolor{example text}{fg=RecyclingGreen}
+\setbeamercolor{frametitle}{fg=CharcoalFur,bg=PaperBag}
+\setbeamercolor{title}{fg=CharcoalFur}
+\setbeamercolor{subtitle}{fg=WarmConcrete}
+\setbeamercolor{author}{fg=BinTeal}
+\setbeamercolor{date}{fg=WarmConcrete}
+\setbeamercolor{block title}{fg=CleanPaper,bg=BinTeal}
+\setbeamercolor{block body}{fg=CharcoalFur,bg=PaperBag}
+\setbeamercolor{block title alerted}{fg=CharcoalFur,bg=StreetlightAmber}
+\setbeamercolor{block body alerted}{fg=CharcoalFur,bg=PaperBag}
+\setbeamercolor{block title example}{fg=CleanPaper,bg=RecyclingGreen}
+\setbeamercolor{block body example}{fg=CharcoalFur,bg=PaperBag}
+\setbeamercolor{itemize item}{fg=BinTeal}
+\setbeamercolor{itemize subitem}{fg=StreetlightAmber}
+\setbeamercolor{section in toc}{fg=CharcoalFur}
+\setbeamercolor{section number projected}{bg=BinTeal,fg=CleanPaper}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\raisebox{.15ex}{\textbullet}}
+\setbeamertemplate{itemize subitem}{\tiny\raisebox{.15ex}{\textbullet}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=1.05cm,dp=.25cm,leftskip=.65cm]{frametitle}%
+  \usebeamerfont{frametitle}\insertframetitle\par\end{beamercolorbox}%
+  \hspace*{.65cm}\color{MoonlightGrey}\rule{\dimexpr\paperwidth-1.3cm\relax}{0.45pt}\par}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=.38cm,dp=.12cm,leftskip=.65cm,rightskip=.65cm]{author in head/foot}%
+  \scriptsize\color{WarmConcrete}\insertshorttitle\hfill\insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}}
+
+% --- Font scale: sturdy display hierarchy; mono for labels and code ---
+\setbeamerfont{title}{family=\sffamily,series=\bfseries,size=\LARGE}
+\setbeamerfont{subtitle}{family=\sffamily,size=\normalsize}
+\setbeamerfont{frametitle}{family=\sffamily,series=\bfseries,size=\Large}
+\setbeamerfont{normal text}{family=\sffamily,size=\normalsize}
+\setbeamerfont{block title}{family=\sffamily,series=\bfseries,size=\small}
+
+% --- Three guide callouts: tinted, useful containers (icons are text labels) ---
+\newtcolorbox{frombin}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{RustTag},colback=RustTag!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={FROM THE BIN\quad\textcolor{RustTag}{[inspect]}},#1}
+\newtcolorbox{janitorsnote}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{BinTeal},colback=BinTeal!9,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={JANITOR'S NOTE\quad\textcolor{BinTeal}{[maintain]}},#1}
+\newtcolorbox{nightshift}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{CharcoalFur},colback=DeepBin!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={NIGHT SHIFT\quad\textcolor{CharcoalFur}{[under the hood]}},#1}
+\newtcolorbox{cleansignal}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{RecyclingGreen},colback=RecyclingGreen!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={CLEAN SIGNAL\quad\textcolor{RecyclingGreen}{[validated]}},#1}
+
+% --- Listings: IBM Plex Mono (or fallback) and Deep Bin code surface ---
+\lstdefinestyle{raccooncode}{basicstyle=\ttfamily\scriptsize\color{PaleFur},
+  backgroundcolor=\color{DeepBin},frame=single,framerule=0pt,
+  rulecolor=\color{DeepBin},numbers=left,numberstyle=\tiny\color{NightMoonlight},
+  keywordstyle=\color{LanternTeal}\bfseries,commentstyle=\color{NightAmber},
+  stringstyle=\color{CleanGreen},showstringspaces=false,breaklines=true,
+  columns=fullflexible,keepspaces=true}
+\lstset{style=raccooncode}
+
+% --- Section slides: a dark night-shift surface with a restrained sweep line ---
+\setbeamertemplate{section page}{%
+  \begin{frame}[plain]\vfill
+  \begin{beamercolorbox}[wd=\textwidth,leftskip=.65cm]{title}%
+    {\usebeamerfont{title}\color{CleanPaper}\insertsectionhead\par}
+    \vspace{.25cm}{\color{StreetlightAmber}\rule{.42\textwidth}{1.2pt}}\par
+    \vspace{.3cm}{\color{NightMoonlight}\sffamily\small A practical pass through the mess.}
+  \end{beamercolorbox}\vfill\end{frame}}
+\AtBeginSection{\sectionpage}
+
+% --- Custom title page: subtle sweep line, no cartoon imagery ---
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[PaperBag] (current page.south west) rectangle (current page.north east);
+    \fill[CharcoalFur] (current page.north west) rectangle ([yshift=-.16cm]current page.north east);
+    \draw[BinTeal,line width=1.2pt] ([xshift=.65cm,yshift=1.2cm]current page.south west) -- ([xshift=-.65cm,yshift=1.2cm]current page.south east);
+    \draw[StreetlightAmber,line width=.55pt] ([xshift=.65cm,yshift=1.08cm]current page.south west) -- ([xshift=3.4cm,yshift=1.08cm]current page.south west);
+  \end{tikzpicture}%
+  \vbox to \paperheight{\vskip 1.7cm\hspace*{.65cm}\begin{minipage}{.82\paperwidth}
+  {\color{BinTeal}\sffamily\scriptsize DATA RACCOON / DATA JANITOR\par}\vspace{.55cm}
+  \usebeamerfont{title}\inserttitle\par\vspace{.25cm}
+  \usebeamerfont{subtitle}\insertsubtitle\par\vspace{.9cm}
+  {\color{BinTeal}\sffamily\small\insertauthor\par}\vspace{.12cm}
+  {\color{WarmConcrete}\sffamily\small\insertdate\par}
+  \end{minipage}\vfill}
+}
+
+% --- Demo metadata ---
+\title[Find the value]{Find the value. Fix the mess.}
+\subtitle{A Data Raccoon / Data Janitor field guide}
+\author{A generalist data practice at eye level}
+\date{August 2026}
+
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{A clean surface first}
+  \tableofcontents
+\end{frame}
+
+\section{The point of view}
+
+\begin{frame}{Useful answers are often hiding in the trash}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.54\textwidth}
+      \begin{itemize}
+        \item Start with the source as it is, not as its diagram claims it is.
+        \item Show the before/after so the cleaning is inspectable.
+        \item Separate facts, interpretations, hypotheses, and open questions.
+        \item Leave the next person a more understandable system.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.40\textwidth}
+      \begin{frombin}
+        The folder named \texttt{final\_final\_v2} is not a data model. It is an invitation to inspect lineage.
+      \end{frombin}
+    \end{column}
+  \end{columns}
+  \vspace{.35cm}
+  \begin{cleansignal} The goal is not perfect data. It is a decision that is honest about what the data can support. \end{cleansignal}
+\end{frame}
+
+\section{A repeatable pass}
+
+\begin{frame}{Two columns: inspect, then maintain}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      {\color{BinTeal}\Large\bfseries Inspect\par}\smallskip
+      \begin{itemize}
+        \item Profile the source and its timestamps.
+        \item Name the owner and the definition.
+        \item Find the mismatch before choosing a fix.
+      \end{itemize}
+      \begin{janitorsnote}
+        Pair on the query. Make the intermediate state visible.
+      \end{janitorsnote}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      {\color{StreetlightAmber}\Large\bfseries Maintain\par}\smallskip
+      \begin{itemize}
+        \item Add a check that will catch recurrence.
+        \item Document the trade-off in plain language.
+        \item Make the next morning less painful.
+      \end{itemize}
+      \begin{nightshift}
+        A caveat is part of the result, not an apology for it.
+      \end{nightshift}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A small table beats a confident shrug}
+  \small\centering
+  \begin{tabular}{>{\bfseries\color{CharcoalFur}}l r l}
+    \toprule
+    Check & Rows & Status \\
+    \midrule
+    Duplicate keys & 184 & \textcolor{RustTag}{Needs review} \\
+    Missing owner & 27 & \textcolor{StreetlightAmber}{Open} \\
+    Freshness (hours) & 3.2 & \textcolor{RecyclingGreen}{Validated} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{.6cm}
+  \begin{janitorsnote}
+    Tables should name the check, show the scale, and carry a word label alongside color.
+  \end{janitorsnote}
+\end{frame}
+
+\section{Under the hood}
+
+\begin{frame}[fragile]{Night shift: make the check executable}
+  \begin{nightshift}
+    \texttt{freshness\_hours} is a small contract: if it drifts, we want a visible question before a stakeholder has to ask one.
+  \end{nightshift}
+  \vspace{.25cm}
+  \begin{lstlisting}[language=Python]
+def freshness_status(hours, limit=24):
+    if hours is None:
+        return "Needs review"
+    return "Validated" if hours <= limit else "Needs review"
+  \end{lstlisting}
+\end{frame}
+
+\begin{frame}{Leave it better than you found it}
+  \begin{frombin}
+    Mess is not a moral failure. Hidden mess is an operational risk.
+  \end{frombin}
+  \vspace{.25cm}
+  \begin{cleansignal}
+    A good pass leaves three things behind: a clearer definition, a check that can run again, and a person who knows how to take the next pass.
+  \end{cleansignal}
+\end{frame}
+
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[NightShift] (current page.south west) rectangle (current page.north east);
+    \draw[BinTeal,line width=1.2pt] ([xshift=.65cm,yshift=1.45cm]current page.south west) -- ([xshift=-.65cm,yshift=1.45cm]current page.south east);
+    \draw[StreetlightAmber,line width=.55pt] ([xshift=.65cm,yshift=1.33cm]current page.south west) -- ([xshift=3.1cm,yshift=1.33cm]current page.south west);
+  \end{tikzpicture}
+  \vfill\centering
+  {\color{PaleFur}\LARGE\bfseries Thank you.\par}
+  \vspace{.35cm}{\color{LanternTeal}\large Find the value. Fix the mess. Leave it better.\par}
+  \vfill
+\end{frame}
+
+\end{document}

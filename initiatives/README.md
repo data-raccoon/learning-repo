@@ -7,6 +7,10 @@ Repository-Ebene.
 
 ## Aktuelle Initiativen
 
+- [data-style-guide](data-style-guide/README.md) — Gemeinsames Style-System
+  für Data Raccoon / Data Janitor mit Master-Referenz und Vorlagen für
+  Beamer, HTML und Quarto.
+
 - [audio-restoration](audio-restoration/README.md) — Reproduzierbare, lokale
   Restaurierung beschädigter Sprachaufnahmen mit abgestuften
   Bereinigungsprofilen. Private Quellen und erzeugte Audiodateien bleiben

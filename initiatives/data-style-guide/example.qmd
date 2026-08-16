@@ -1,0 +1,51 @@
+---
+title: "Data Raccoon / Quarto Field Notes"
+author: "Data Janitor"
+format:
+  html:
+    theme:
+      - cosmo
+      - _data-raccoon-quarto.scss
+  pdf:
+    include-in-header: data-raccoon-pdf.tex
+jupyter: python3
+---
+
+## A clean surface
+
+Good data work is maintenance with a point of view: inspect the source, document the edges, and leave the next person a cleaner signal than you found.
+
+## Small inventory
+
+| Stream | Records | Status |
+|:--|--:|:--|
+| intake.csv | 12,480 | Review |
+| events.json | 8,902 | Open |
+| metrics.parquet | 4,210 | Validated |
+
+```{python}
+#| eval: false
+import pandas as pd
+inventory = pd.read_csv("intake.csv")
+inventory.head()
+```
+
+::: {.callout-note}
+## From the Bin
+A source advertised as “daily” arrived with a three-week gap. Inspect the freshness field before trusting the label.
+:::
+
+::: {.callout-warning}
+## Janitor's Note
+Keep a small source inventory: owner, cadence, schema version, and the last successful check.
+:::
+
+::: {.callout-important}
+## Night Shift
+The parser accepts the old delimiter for compatibility. Remove that branch only after downstream jobs have moved to the versioned schema.
+:::
+
+::: {.callout-tip}
+## Clean Signal
+The reconciled count is **validated** against the source extract and the downstream aggregate: 4,210 records.
+:::

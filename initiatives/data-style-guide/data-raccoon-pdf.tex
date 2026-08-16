@@ -1,0 +1,76 @@
+% Data Raccoon / Data Janitor — Quarto PDF include-in-header.
+% This is for pandoc/LaTeX PDF output, not Beamer.
+\usepackage{iftex}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{etoolbox}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+
+% IBM Plex Sans/Mono preferred; Noto Sans/DejaVu fallback keeps builds portable.
+\IfFontExistsTF{IBM Plex Sans}{\setsansfont{IBM Plex Sans}[Scale=MatchLowercase]}{\setsansfont{Noto Sans}[Scale=MatchLowercase]}%
+\IfFontExistsTF{IBM Plex Mono}{\setmonofont{IBM Plex Mono}[Scale=MatchLowercase]}{\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]}%
+\renewcommand{\familydefault}{\sfdefault}
+
+\definecolor{CharcoalFur}{HTML}{252A2E}       % Charcoal Fur — primary ink / dark surfaces
+\definecolor{BinTeal}{HTML}{2F7775}           % Bin Teal — links / structure
+\definecolor{StreetlightAmber}{HTML}{D6922E}  % Streetlight Amber — highlights / attention
+\definecolor{RustTag}{HTML}{B85C3D}           % Rust Tag — warnings / unresolved mess
+\definecolor{RecyclingGreen}{HTML}{3F8061}    % Recycling Green — validated / healthy
+\definecolor{MoonlightGrey}{HTML}{D9DDDA}     % Moonlight Grey — borders / dividers
+\definecolor{WarmConcrete}{HTML}{A9A39A}      % Warm Concrete — metadata / secondary text
+\definecolor{PaperBag}{HTML}{F3EFE7}          % Paper Bag — primary background / cards
+\definecolor{CleanPaper}{HTML}{FFFCF6}        % Clean Paper — reading surface
+\definecolor{NightShift}{HTML}{171A1C}        % Night Shift — dark background
+\definecolor{DeepBin}{HTML}{20282A}           % Deep Bin — code / dark cards
+\definecolor{PaleFur}{HTML}{E8ECE9}           % Pale Fur — dark-mode text
+\definecolor{LanternTeal}{HTML}{66B5AF}       % Lantern Teal — dark links / focus
+\definecolor{NightAmber}{HTML}{F2B94B}        % Night Amber — dark highlight
+\definecolor{CleanGreen}{HTML}{72B68E}        % Clean Green — dark success
+\definecolor{SoftRust}{HTML}{E18464}          % Soft Rust — dark warning
+\definecolor{NightMoonlight}{HTML}{596266}    % Night Moonlight — dark borders
+
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\sffamily\color{CharcoalFur}}{\thesection}{.7em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{BinTeal}}{\thesubsection}{.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{RustTag}}{\thesubsubsection}{.7em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
+
+\lstset{basicstyle=\small\ttfamily\color{PaleFur}, backgroundcolor=\color{DeepBin},
+  frame=single, rulecolor=\color{NightMoonlight}, framerule=.4pt,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  keywordstyle=\color{LanternTeal}\bfseries, commentstyle=\color{NightAmber},
+  stringstyle=\color{CleanGreen}, showstringspaces=false}
+\AtBeginEnvironment{verbatim}{\small\ttfamily\color{PaleFur}}
+
+% Booktabs table rules use the guide's quiet moonlight/teal system.
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.45pt}
+\arrayrulecolor{MoonlightGrey}
+\renewcommand{\toprule}{\arrayrulecolor{BinTeal}\specialrule{\heavyrulewidth}{0pt}{0.35em}\arrayrulecolor{MoonlightGrey}}
+\renewcommand{\midrule}{\specialrule{\lightrulewidth}{0.2em}{0.2em}}
+\renewcommand{\bottomrule}{\arrayrulecolor{BinTeal}\specialrule{\heavyrulewidth}{0.35em}{0pt}\arrayrulecolor{MoonlightGrey}}
+
+\newtcolorbox{frombin}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{RustTag},colback=RustTag!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={FROM THE BIN},#1}
+\newtcolorbox{janitorsnote}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{BinTeal},colback=BinTeal!9,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={JANITOR'S NOTE},#1}
+\newtcolorbox{nightshift}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{CharcoalFur},colback=DeepBin!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={NIGHT SHIFT — UNDER THE HOOD},#1}
+\newtcolorbox{cleansignal}[1][]{enhanced,breakable,sharp corners,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{RecyclingGreen},colback=RecyclingGreen!10,coltext=CharcoalFur,
+  fonttitle=\bfseries\sffamily,title={CLEAN SIGNAL — VALIDATED},#1}
+
+% Pandoc's generic quote/shaded containers inherit the same restrained language.
+\definecolor{ShadeColor}{HTML}{F3EFE7}
+\renewenvironment{Shaded}{\begin{tcolorbox}[breakable,boxrule=0pt,
+  borderline west={2pt}{0pt}{BinTeal},colback=DeepBin!5,coltext=CharcoalFur]}{\end{tcolorbox}}
+\renewenvironment{quote}{\begin{tcolorbox}[breakable,boxrule=0pt,
+  borderline west={2pt}{0pt}{StreetlightAmber},colback=PaperBag,coltext=CharcoalFur]}{\end{tcolorbox}}

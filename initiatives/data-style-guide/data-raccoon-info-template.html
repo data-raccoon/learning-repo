@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Data Raccoon / Data Janitor — practical, candid data work that leaves systems better than they were found.">
+  <title>Data Raccoon / Data Janitor</title>
+  <link rel="stylesheet" href="data-raccoon-styles.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <a class="brand-mark" href="#top" aria-label="Data Raccoon home">DATA <span>RACCOON</span></a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#work">What we do</a>
+        <a href="#field-notes">Field notes</a>
+        <a href="#signals">Signals</a>
+        <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">Night shift</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Data Raccoon / Data Janitor</p>
+          <h1 id="hero-title">Find the value. Fix the mess.</h1>
+          <p class="lead">Useful answers are often hiding in the bin. We dig through messy exports, stubborn definitions, and the folder called <code>final_final_v2</code>—then leave the work easier to understand.</p>
+          <div class="sweep-line" aria-hidden="true"></div>
+        </div>
+        <aside class="hero-aside" aria-label="Brand principle">
+          <p><strong>Eye-level leadership:</strong> show the intermediate state, name the trade-off, and invite the next pair of hands. No balcony required.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">The work behind the clean chart</p>
+          <h2 id="work-title">What we do</h2>
+          <p>Resourceful analysis is only half the job. The other half is making the path repeatable for the person who comes in tomorrow morning.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card"><div class="card-icon" aria-hidden="true">⌁⌁</div><h3>Inspect the bin</h3><p>Profile exports, trace lineage, and find the assumptions hiding between “official” numbers.</p></article>
+          <article class="card"><div class="card-icon" aria-hidden="true">↻</div><h3>Make it useful</h3><p>Turn scattered records into clear definitions, decision-ready analysis, and honest next steps.</p></article>
+          <article class="card"><div class="card-icon" aria-hidden="true">⌗</div><h3>Maintain the broom</h3><p>Repair brittle pipelines, document the odd corners, and remove yesterday’s workaround.</p></article>
+          <article class="card"><div class="card-icon" aria-hidden="true">☼</div><h3>Leave a lantern</h3><p>Explain the reasoning so a smart newcomer can follow the trail and take the next pass.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="field-notes" aria-labelledby="notes-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">A few things worth writing down</p><h2 id="notes-title">Field notes</h2></div>
+        <div class="callout-grid">
+          <article class="callout from-bin"><h3>From the Bin</h3><p>The source said “monthly.” The timestamps said “sometimes.” We kept the raw field, wrote down the gap, and stopped pretending the calendar was more reliable than the data.</p></article>
+          <article class="callout janitor-note"><h3>Janitor’s Note</h3><p>Keep a small change log next to every recurring report: what moved, why it moved, and who should check it next. Future-you is a stakeholder.</p></article>
+          <article class="callout night-shift"><h3>Night Shift</h3><p>Under the hood, a validation pass separates facts, interpretations, hypotheses, and open questions. Confidence is a field, not a vibe.</p></article>
+          <article class="callout clean-signal"><h3>Clean Signal</h3><p><strong>Validated:</strong> the freshness check is passing, the owner is named, and the definition is written where the next person can find it.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="signals" aria-labelledby="signals-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">Show the before, not just the polish</p><h2 id="signals-title">A small, honest inventory</h2><p>This is what a handoff can look like when the status has words attached to it.</p></div>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">Example data quality inventory</caption>
+            <thead><tr><th scope="col">Finding</th><th scope="col">Count / value</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              <tr><td>Duplicate keys</td><td class="mono">184</td><td><span class="status status--review">Needs review</span></td></tr>
+              <tr><td>Missing owner</td><td class="mono">27</td><td><span class="status status--open">Open</span></td></tr>
+              <tr><td>Freshness (hours)</td><td class="mono">3.2</td><td><span class="status status--valid">Validated</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-shell" style="margin-top: 1.5rem;">
+          <div class="code-label">night-shift/check_freshness.sql</div>
+          <pre><code><span class="token-comment">-- Keep the check small enough to explain at eye level.</span>
+<span class="token-key">select</span> source_name,
+       <span class="token-key">max</span>(loaded_at) <span class="token-key">as</span> last_loaded,
+       <span class="token-key">current_timestamp</span> - <span class="token-key">max</span>(loaded_at) <span class="token-key">as</span> age
+<span class="token-key">from</span> warehouse.load_log
+<span class="token-key">group by</span> source_name;</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="stats-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">A few numbers, with their labels</p><h2 id="stats-title">The clean-up has a shape</h2></div>
+        <div class="stats">
+          <div class="stat"><span class="stat-value">03</span><span class="stat-label">sources profiled</span></div>
+          <div class="stat"><span class="stat-value">184</span><span class="stat-label">duplicates surfaced</span></div>
+          <div class="stat"><span class="stat-value">3.2h</span><span class="stat-label">freshness validated</span></div>
+          <div class="stat"><span class="stat-value">01</span><span class="stat-label">clear next check</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <p><strong>Data Raccoon / Data Janitor</strong><br>Leave it better than you found it.</p>
+      <nav class="footer-links" aria-label="Footer navigation"><a href="#top">Back to top</a><a href="#work">Practice</a><a href="#field-notes">Notes</a><a href="/cdn-cgi/l/email-protection#157d7079797a55706d74786579703b767a78">Say hello</a></nav>
+    </div>
+  </footer>
+
+  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+    (() => {
+      const root = document.documentElement;
+      const toggle = document.querySelector('.theme-toggle');
+      const setMode = (dark) => {
+        root.classList.toggle('dark', dark);
+        toggle.setAttribute('aria-pressed', String(dark));
+        toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        toggle.textContent = dark ? 'Day shift' : 'Night shift';
+      };
+      toggle.addEventListener('click', () => setMode(!root.classList.contains('dark')));
+    })();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"8607d2a720d14b038279025b2b5a82e5"}' crossorigin="anonymous"></script>
+</body>
+</html>

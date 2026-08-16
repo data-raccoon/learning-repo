@@ -16,6 +16,9 @@ Every direct child pack must contain `agent-pack.json` conforming to
 
 ## Available packs
 
+- [equity-evaluation](equity-evaluation/README.md) — deterministic equity research
+  workflows separating source extraction, computation, and judgement.
+
 - [company-os](company-os/README.md) — reusable organizational roles, skills,
   governance, and durable operating state.
 - [editorial](editorial/README.md) — specialist editorial roles for structural,
