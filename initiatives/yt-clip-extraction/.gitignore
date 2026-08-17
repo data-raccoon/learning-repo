@@ -32,3 +32,25 @@ env/
 Thumbs.db
 .idea/
 .vscode/
+
+# Initiative working folders: keep the structure, ignore generated/media data.
+input/*
+!input/.gitkeep
+
+output/*
+!output/.gitkeep
+!output/pictures/
+!output/clips/
+output/pictures/*
+!output/pictures/.gitkeep
+output/clips/*
+!output/clips/.gitkeep
+
+work/*
+!work/.gitkeep
+!work/downloads/
+!work/frames/
+work/downloads/*
+!work/downloads/.gitkeep
+work/frames/*
+!work/frames/.gitkeep

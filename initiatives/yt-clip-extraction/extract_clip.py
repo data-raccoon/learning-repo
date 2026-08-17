@@ -3,6 +3,9 @@
 
 import argparse
 import sys
+from pathlib import Path
+
+import imageio_ffmpeg
 
 
 def main():
@@ -14,15 +17,27 @@ def main():
                         help="Start time in seconds (inclusive)")
     parser.add_argument("--end", type=int, required=True,
                         help="End time in seconds (exclusive)")
+    parser.add_argument("--output-dir", type=Path, default=Path("output/clips"),
+                        help="Directory for the extracted clip")
 
     args = parser.parse_args()
+
+    if args.start < 0:
+        parser.error("--start must be zero or greater")
+    if args.end <= args.start:
+        parser.error("--end must be greater than --start")
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
 
     cmd = [
         "yt-dlp",
         "--no-check-certificates",
-        #f"--start={args.start}",
-        #f"--end={args.end}",
-        "-o", "clip.%(ext)s",
+        "--no-playlist",
+        "--download-sections",
+        f"*{args.start}-{args.end}",
+        "--ffmpeg-location",
+        str(Path(imageio_ffmpeg.get_ffmpeg_exe()).parent),
+        "-o", str(args.output_dir / "clip.%(ext)s"),
         args.url,
     ]
 
