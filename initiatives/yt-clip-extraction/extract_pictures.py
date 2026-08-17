@@ -15,9 +15,11 @@ import json
 import math
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -205,7 +207,7 @@ def _candidate_boundaries(
     candidates = []
     for start, end in runs:
         best_index = start + int(np.argmax(scores[start : end + 1]))
-        candidates.append((start * sample_interval, float(scores[best_index])))
+        candidates.append((best_index * sample_interval, float(scores[best_index])))
 
     selected: list[tuple[float, float]] = []
     for timestamp, score in candidates:
@@ -287,37 +289,71 @@ def _deduplicate_scenes(
     threshold: float,
     picture_prefix: str,
 ) -> list[dict]:
-    """Assign stable IDs while retaining every scene occurrence."""
+    """Cluster duplicate scenes and assign deterministic IDs.
+
+    Duplicate relationships are treated as an undirected graph. Connected
+    components make the grouping independent of input traversal order, while
+    a medoid provides a representative occurrence for each component.
+    """
 
     if threshold <= 0:
         raise ValueError("--duplicate-threshold must be greater than zero")
 
+    if len(scenes) != len(scene_descriptors):
+        raise ValueError("Each scene must have exactly one descriptor")
+
+    count = len(scene_descriptors)
+    distances = np.zeros((count, count), dtype=np.float32)
+    adjacency = [set() for _ in range(count)]
+    for first in range(count):
+        for second in range(first + 1, count):
+            distance = _distance(scene_descriptors[first], scene_descriptors[second])
+            distances[first, second] = distances[second, first] = distance
+            if distance <= threshold:
+                adjacency[first].add(second)
+                adjacency[second].add(first)
+
+    components: list[list[int]] = []
+    remaining = set(range(count))
+    while remaining:
+        seed = min(remaining)
+        stack = [seed]
+        component = []
+        remaining.remove(seed)
+        while stack:
+            current = stack.pop()
+            component.append(current)
+            neighbors = sorted(adjacency[current] & remaining, reverse=True)
+            for neighbor in neighbors:
+                remaining.remove(neighbor)
+                stack.append(neighbor)
+        components.append(sorted(component))
+
     catalog: list[dict] = []
-    for scene_index, (scene, descriptor) in enumerate(zip(scenes, scene_descriptors)):
-        nearest_index = None
-        nearest_distance = None
-        if catalog:
-            distances = [
-                _distance(descriptor, picture["descriptor"]) for picture in catalog
-            ]
-            nearest_index = int(np.argmin(distances))
-            nearest_distance = float(distances[nearest_index])
-
-        if nearest_distance is not None and nearest_distance <= threshold:
-            picture = catalog[nearest_index]
-            scene["duplicate_distance"] = round(nearest_distance, 5)
-        else:
-            picture = {
-                "picture_id": f"{picture_prefix}_{len(catalog) + 1:03d}",
-                "descriptor": descriptor.copy(),
-                "scene_indices": [],
+    for component in sorted(components, key=lambda indexes: indexes[0]):
+        medoid_index = min(
+            component,
+            key=lambda candidate: (
+                float(np.sum(distances[candidate, component])),
+                candidate,
+            ),
+        )
+        picture_id = f"{picture_prefix}_{len(catalog) + 1:03d}"
+        for scene_index in component:
+            distance = float(distances[scene_index, medoid_index])
+            scenes[scene_index]["duplicate_distance"] = (
+                None if scene_index == medoid_index else round(distance, 5)
+            )
+            scenes[scene_index]["picture_id"] = picture_id
+            scenes[scene_index]["unique_image"] = f"unique/{picture_id}.jpg"
+        catalog.append(
+            {
+                "picture_id": picture_id,
+                "descriptor": scene_descriptors[medoid_index].copy(),
+                "scene_indices": component,
+                "representative_scene_index": medoid_index,
             }
-            catalog.append(picture)
-            scene["duplicate_distance"] = None
-
-        picture["scene_indices"].append(scene_index)
-        scene["picture_id"] = picture["picture_id"]
-        scene["unique_image"] = f"unique/{picture['picture_id']}.jpg"
+        )
 
     return catalog
 
@@ -414,6 +450,88 @@ def _find_deno() -> Path | None:
     return default_windows_path if default_windows_path.is_file() else None
 
 
+def _download_label(source: str, purpose: str, height: int | None) -> str:
+    """Return a cache label that includes all format-affecting settings."""
+
+    quality = f"h{height}" if height is not None else "best"
+    return f"{_source_prefix(source)}_{purpose}-{quality}"
+
+
+def _download_attempts(height: int | None) -> list[tuple[str, str]]:
+    """Return isolated download strategies in preferred fallback order."""
+
+    limit = f"[height<={height}]" if height is not None else ""
+    h264 = ("h264", f"bv{limit}[vcodec^=avc1]")
+    combined = ("combined", f"b{limit}")
+    vp9 = ("vp9", f"bv{limit}[vcodec^=vp]")
+    any_codec = ("any", f"bv{limit}/b{limit}")
+    if height is None:
+        # Preserve final-image resolution: combined streams are commonly capped
+        # at 360p even when high-resolution video-only streams are available.
+        return [h264, vp9, any_codec, combined]
+    return [h264, combined, vp9, any_codec]
+
+
+def _completed_downloads(download_dir: Path, label: str) -> list[Path]:
+    """Find only completed media files for a cache label."""
+
+    media_suffixes = {
+        ".mp4",
+        ".webm",
+        ".mkv",
+        ".mov",
+        ".m4v",
+        ".avi",
+        ".flv",
+        ".3gp",
+        ".ts",
+    }
+    return [
+        path
+        for path in download_dir.glob(f"{label}.*")
+        if path.is_file()
+        and path.suffix.lower() in media_suffixes
+    ]
+
+
+def _validate_download(path: Path) -> None:
+    """Reject empty, partial, or non-decodable download results."""
+
+    if not path.is_file() or path.stat().st_size < 1024:
+        raise RuntimeError(f"Downloaded file is missing or unexpectedly small: {path}")
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    command = [
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-xerror",
+        "-abort_on",
+        "empty_output",
+        "-sseof",
+        "-3",
+        "-i",
+        str(path),
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-f",
+        "null",
+        "-",
+    ]
+    try:
+        subprocess.run(
+            command,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            timeout=60,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError(f"Downloaded video failed validation: {path}") from error
+
+
 def _download_url(
     url: str,
     download_dir: Path,
@@ -421,9 +539,30 @@ def _download_url(
     label: str,
     cookies_from_browser: str | None = None,
     cookies_file: Path | None = None,
+    attempt_timeout: float = 1800.0,
 ) -> Path:
     if cookies_from_browser and cookies_file:
         raise ValueError("Use either --cookies-from-browser or --cookies-file, not both")
+
+    download_dir.mkdir(parents=True, exist_ok=True)
+    attempts = _download_attempts(height)
+    failures = []
+
+    # Cache resolution is a separate phase. A valid lower-priority fallback
+    # must prevent a speculative network attempt for an absent preferred codec.
+    for strategy, _ in attempts:
+        attempt_label = f"{label}-{strategy}"
+        candidates = _completed_downloads(download_dir, attempt_label)
+        for candidate in sorted(
+            candidates, key=lambda path: path.stat().st_mtime, reverse=True
+        ):
+            try:
+                _validate_download(candidate)
+                print(f"Using cached {strategy} download: {candidate.name}")
+                return candidate
+            except RuntimeError as error:
+                failures.append(str(error))
+
     ytdlp = shutil.which("yt-dlp")
     if ytdlp:
         command = [ytdlp]
@@ -437,43 +576,78 @@ def _download_url(
             ) from error
         command = [sys.executable, "-m", "yt_dlp"]
 
-    download_dir.mkdir(parents=True, exist_ok=True)
-    template = download_dir / f"{label}.%(ext)s"
-    format_selector = (
-        f"bv*[height<={height}]/b[height<={height}]"
-        if height is not None
-        else "bv*/b"
-    )
-    command += [
+    common_command = command + [
         "--no-playlist",
-        "--format",
-        format_selector,
-        "--output",
-        str(template),
+        "--newline",
+        "--no-continue",
+        "--force-overwrites",
+        "--socket-timeout",
+        "30",
+        "--retries",
+        "5",
+        "--fragment-retries",
+        "5",
+        "--retry-sleep",
+        "http:exp=1:8",
     ]
     deno = _find_deno()
     if deno:
-        command += ["--js-runtimes", f"deno:{deno}"]
+        common_command += ["--js-runtimes", f"deno:{deno}"]
     if cookies_from_browser:
-        command += ["--cookies-from-browser", cookies_from_browser]
+        common_command += ["--cookies-from-browser", cookies_from_browser]
     temporary_cookie_file = None
     if cookies_file:
         prepared_cookie_file, temporary_cookie_file = _prepare_cookie_file(cookies_file)
-        command += ["--cookies", str(prepared_cookie_file)]
-    command.append(url)
+        common_command += ["--cookies", str(prepared_cookie_file)]
+
     try:
-        subprocess.run(command, check=True)
+        for strategy, format_selector in attempts:
+            attempt_label = f"{label}-{strategy}"
+            template = download_dir / f"{attempt_label}.%(ext)s"
+            log_path = download_dir / f"{attempt_label}.download.log"
+            attempt_command = common_command + [
+                "--format",
+                format_selector,
+                "--output",
+                str(template),
+                url,
+            ]
+            print(
+                f"Downloading with {strategy} strategy "
+                f"(timeout {attempt_timeout:g}s); log: {log_path}"
+            )
+            try:
+                with log_path.open("a", encoding="utf-8", errors="replace") as log:
+                    log.write(f"\n=== strategy={strategy} format={format_selector} ===\n")
+                    subprocess.run(
+                        attempt_command,
+                        check=True,
+                        stdout=log,
+                        stderr=subprocess.STDOUT,
+                        timeout=attempt_timeout,
+                    )
+            except subprocess.TimeoutExpired:
+                failures.append(f"{strategy}: timed out after {attempt_timeout:g}s")
+                continue
+            except subprocess.CalledProcessError as error:
+                failures.append(f"{strategy}: yt-dlp exited with status {error.returncode}")
+                continue
+
+            candidates = _completed_downloads(download_dir, attempt_label)
+            if not candidates:
+                failures.append(f"{strategy}: yt-dlp produced no completed media file")
+                continue
+            candidate = max(candidates, key=lambda path: path.stat().st_mtime)
+            try:
+                _validate_download(candidate)
+                return candidate
+            except RuntimeError as error:
+                failures.append(str(error))
     finally:
         if temporary_cookie_file:
             temporary_cookie_file.unlink(missing_ok=True)
-    candidates = [
-        path
-        for path in download_dir.glob(f"{label}.*")
-        if path.suffix.lower() not in {".json", ".jpg"}
-    ]
-    if not candidates:
-        raise RuntimeError("yt-dlp completed but no downloaded video was found")
-    return max(candidates, key=lambda path: path.stat().st_mtime)
+    details = "; ".join(failures) if failures else "no strategy was attempted"
+    raise RuntimeError(f"All YouTube download strategies failed: {details}")
 
 
 def _resolve_source(
@@ -482,15 +656,17 @@ def _resolve_source(
     height: int,
     cookies_from_browser: str | None = None,
     cookies_file: Path | None = None,
+    attempt_timeout: float = 1800.0,
 ) -> Path:
     if source.startswith(("http://", "https://")):
         return _download_url(
             source,
             download_dir,
             height,
-            label="source-analysis",
+            label=_download_label(source, "analysis", height),
             cookies_from_browser=cookies_from_browser,
             cookies_file=cookies_file,
+            attempt_timeout=attempt_timeout,
         )
     path = Path(source).expanduser()
     if not path.is_file():
@@ -570,6 +746,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory for downloaded YouTube sources (default: work/downloads)",
     )
     parser.add_argument(
+        "--download-attempt-timeout",
+        type=float,
+        default=1800.0,
+        help="Maximum seconds for each codec download strategy (default: 1800)",
+    )
+    parser.add_argument(
         "--final-height",
         type=int,
         default=None,
@@ -597,7 +779,216 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional analysis limit, useful for a quick test",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Run even when this YouTube video is already marked complete",
+    )
     return parser
+
+
+def _validate_args(args: argparse.Namespace) -> None:
+    """Reject invalid numeric combinations before downloads or output writes."""
+
+    positive_values = {
+        "--sample-interval": args.sample_interval,
+        "--window-seconds": args.window_seconds,
+        "--min-scene-duration": args.min_scene_duration,
+        "--duplicate-threshold": args.duplicate_threshold,
+        "--download-height": args.download_height,
+        "--download-attempt-timeout": args.download_attempt_timeout,
+    }
+    for option, value in positive_values.items():
+        if value <= 0:
+            raise ValueError(f"{option} must be greater than zero")
+    if args.persist_samples < 1:
+        raise ValueError("--persist-samples must be at least one")
+    if args.threshold is not None and args.threshold <= 0:
+        raise ValueError("--threshold must be greater than zero")
+    if args.analysis_width < 32:
+        raise ValueError("--analysis-width must be at least 32 pixels")
+    if args.settle_seconds < 0:
+        raise ValueError("--settle-seconds must be zero or greater")
+    if args.final_height is not None and args.final_height <= 0:
+        raise ValueError("--final-height must be greater than zero")
+    if args.max_duration is not None and args.max_duration <= 0:
+        raise ValueError("--max-duration must be greater than zero")
+
+
+def _youtube_video_id(source: str) -> str | None:
+    if not source.startswith(("http://", "https://")):
+        return None
+    parsed = urlparse(source)
+    video_id = parse_qs(parsed.query).get("v", [""])[0]
+    if not video_id and parsed.netloc.lower().endswith("youtu.be"):
+        video_id = parsed.path.strip("/").split("/")[0]
+    return video_id or None
+
+
+def _completed_video_sequence(completion_file: Path) -> list[str]:
+    if not completion_file.is_file():
+        return []
+    return [
+        line.strip()
+        for line in completion_file.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+
+
+def _completed_video_ids(completion_file: Path) -> set[str]:
+    return set(_completed_video_sequence(completion_file))
+
+
+def _mark_video_completed(video_id: str, completion_file: Path) -> None:
+    completed = _completed_video_ids(completion_file)
+    if video_id in completed:
+        return
+    completion_file.parent.mkdir(parents=True, exist_ok=True)
+    with completion_file.open("a", encoding="utf-8", newline="\n") as stream:
+        if completion_file.stat().st_size and not completion_file.read_bytes().endswith(
+            (b"\n", b"\r")
+        ):
+            stream.write("\n")
+        stream.write(video_id + "\n")
+
+
+def _publish_output(staging_dir: Path, output_dir: Path) -> None:
+    """Publish a completed run as one directory swap, restoring on failure."""
+
+    backup_dir: Path | None = None
+    _make_tree_writable(staging_dir)
+    if output_dir.exists():
+        _make_tree_writable(output_dir)
+        backup_dir = output_dir.with_name(
+            f".{output_dir.name}.backup-{uuid.uuid4().hex}"
+        )
+        try:
+            output_dir.replace(backup_dir)
+        except OSError:
+            _publish_output_in_place(staging_dir, output_dir, backup_dir)
+            return
+    try:
+        staging_dir.replace(output_dir)
+    except Exception:
+        if backup_dir is not None and backup_dir.exists() and not output_dir.exists():
+            _make_tree_writable(backup_dir)
+            backup_dir.replace(output_dir)
+        raise
+    if backup_dir is not None:
+        _remove_tree(backup_dir)
+
+
+def _publish_output_in_place(
+    staging_dir: Path, output_dir: Path, backup_dir: Path
+) -> None:
+    """Publish with rollback when OneDrive denies renaming the output root."""
+
+    shutil.copytree(output_dir, backup_dir)
+    try:
+        _clear_directory(output_dir, preserve_names={"unique"})
+        shutil.copytree(staging_dir, output_dir, dirs_exist_ok=True)
+    except Exception:
+        _clear_directory(output_dir, preserve_names={"unique"})
+        shutil.copytree(backup_dir, output_dir, dirs_exist_ok=True)
+        raise
+    else:
+        _remove_tree(staging_dir)
+        _remove_tree(backup_dir)
+
+
+def _clear_directory(root: Path, preserve_names: set[str] | None = None) -> None:
+    """Remove a directory's children without renaming the directory itself."""
+
+    preserve_names = preserve_names or set()
+    _make_tree_writable(root)
+    for child in root.iterdir():
+        if child.name in preserve_names:
+            continue
+        if child.is_dir():
+            _remove_tree(child)
+        else:
+            child.chmod(stat.S_IWRITE)
+            child.unlink()
+
+
+def _make_tree_writable(root: Path) -> None:
+    """Clear Windows read-only attributes that OneDrive applies to directories."""
+
+    if not root.exists():
+        return
+    for path in root.rglob("*"):
+        try:
+            path.chmod(stat.S_IWRITE)
+        except OSError:
+            pass
+    root.chmod(stat.S_IWRITE)
+
+
+def _remove_tree(root: Path) -> None:
+    if root.exists():
+        _make_tree_writable(root)
+        shutil.rmtree(root)
+
+
+def _current_video_id(current_file: Path, completion_file: Path) -> str | None:
+    """Read the active video, falling back to the most recent completion."""
+
+    if current_file.is_file():
+        current = current_file.read_text(encoding="utf-8").strip()
+        if current:
+            return current
+    completed = _completed_video_sequence(completion_file)
+    return completed[-1] if completed else None
+
+
+def _sequential_action(
+    requested_video_id: str, current_video_id: str | None, completed_video_ids: set[str]
+) -> str:
+    """Return initialize/reuse/advance, refusing to abandon unfinished work."""
+
+    if current_video_id is None:
+        return "initialize"
+    if requested_video_id == current_video_id:
+        return "reuse"
+    if current_video_id not in completed_video_ids:
+        raise RuntimeError(
+            f"YouTube video {current_video_id} is still active and incomplete; "
+            "finish it before starting another video."
+        )
+    return "advance"
+
+
+def _set_current_video_id(video_id: str, current_file: Path) -> None:
+    current_file.parent.mkdir(parents=True, exist_ok=True)
+    current_file.write_text(video_id + "\n", encoding="utf-8")
+
+
+def _clear_download_cache(download_dir: Path) -> None:
+    """Remove generated cache contents while retaining its discovery marker."""
+
+    if not download_dir.exists():
+        return
+    if not download_dir.is_dir():
+        raise ValueError(f"Download cache path is not a directory: {download_dir}")
+    _make_tree_writable(download_dir)
+    for child in download_dir.iterdir():
+        if child.name == ".gitkeep":
+            continue
+        if child.is_dir():
+            _remove_tree(child)
+        else:
+            child.chmod(stat.S_IWRITE)
+            child.unlink()
+
+
+def _seed_successful_unique(staging_dir: Path, output_dir: Path) -> None:
+    """Carry successful unique images forward into the next staged result."""
+
+    successful_unique = output_dir / "unique"
+    if successful_unique.is_dir():
+        shutil.copytree(
+            successful_unique, staging_dir / "unique", dirs_exist_ok=True
+        )
 
 
 def main(argv: Iterable[str] | None = None) -> int:
@@ -609,16 +1000,55 @@ def main(argv: Iterable[str] | None = None) -> int:
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     output_dir = args.output_dir.resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
+    completion_file = Path("work/completed-videos.txt").resolve()
+    current_file = Path("work/current-video.txt").resolve()
+    staging_dir: Path | None = None
 
     try:
+        _validate_args(args)
+        if output_dir.exists() and not output_dir.is_dir():
+            raise ValueError(f"Output path is not a directory: {output_dir}")
+        video_id = _youtube_video_id(args.source)
+        completed_video_ids = _completed_video_ids(completion_file)
+        if (
+            video_id is not None
+            and args.max_duration is None
+            and not args.force
+            and video_id in completed_video_ids
+        ):
+            print(f"Already completed YouTube video {video_id}; stopping.")
+            print("Use --force to run it again.")
+            return 0
+        if video_id is not None:
+            sequential_action = _sequential_action(
+                video_id,
+                _current_video_id(current_file, completion_file),
+                completed_video_ids,
+            )
+            if sequential_action == "advance":
+                download_cache = args.download_dir.resolve()
+                _clear_download_cache(download_cache)
+                print(f"Cleared download cache before new video: {download_cache}")
+            if sequential_action != "reuse":
+                _set_current_video_id(video_id, current_file)
+        output_dir.parent.mkdir(parents=True, exist_ok=True)
+        staging_dir = Path(
+            tempfile.mkdtemp(prefix=f".{output_dir.name}.staging-", dir=output_dir.parent)
+        )
+        marker = output_dir / ".gitkeep"
+        if marker.is_file():
+            shutil.copyfile(marker, staging_dir / marker.name)
+        _seed_successful_unique(staging_dir, output_dir)
+
         is_url = args.source.startswith(("http://", "https://"))
+        picture_prefix = _source_prefix(args.source)
         analysis_source = _resolve_source(
             args.source,
             args.download_dir,
             args.download_height,
             args.cookies_from_browser,
             args.cookies_file,
+            args.download_attempt_timeout,
         )
         print(
             f"Analyzing {analysis_source.name} at one frame every "
@@ -657,15 +1087,15 @@ def main(argv: Iterable[str] | None = None) -> int:
                 args.source,
                 args.download_dir,
                 args.final_height,
-                label="source-full",
+                label=_download_label(args.source, "full", args.final_height),
                 cookies_from_browser=args.cookies_from_browser,
                 cookies_file=args.cookies_file,
+                attempt_timeout=args.download_attempt_timeout,
             )
 
-        picture_prefix = _source_prefix(args.source)
         starts = [0.0] + [timestamp for timestamp, _ in boundaries]
-        occurrences_dir = output_dir / "occurrences"
-        unique_dir = output_dir / "unique"
+        occurrences_dir = staging_dir / "occurrences"
+        unique_dir = staging_dir / "unique"
         occurrences_dir.mkdir(parents=True, exist_ok=True)
         unique_dir.mkdir(parents=True, exist_ok=True)
         scenes = []
@@ -709,9 +1139,9 @@ def main(argv: Iterable[str] | None = None) -> int:
         unique_pictures = []
         unique_sheet_entries = []
         for picture in catalog:
-            first_scene = scenes[picture["scene_indices"][0]]
-            unique_path = output_dir / first_scene["unique_image"]
-            shutil.copyfile(output_dir / first_scene["image"], unique_path)
+            representative_scene = scenes[picture["representative_scene_index"]]
+            unique_path = staging_dir / representative_scene["unique_image"]
+            shutil.copyfile(staging_dir / representative_scene["image"], unique_path)
             occurrences = [
                 {
                     "scene_number": scenes[scene_index]["scene_number"],
@@ -723,17 +1153,18 @@ def main(argv: Iterable[str] | None = None) -> int:
             ]
             unique_entry = {
                 "picture_id": picture["picture_id"],
-                "image": first_scene["unique_image"],
+                "image": representative_scene["unique_image"],
                 "occurrence_count": len(occurrences),
                 "first_seen": occurrences[0]["start"],
+                "representative_scene_number": representative_scene["scene_number"],
                 "occurrences": occurrences,
             }
             unique_pictures.append(unique_entry)
             unique_sheet_entries.append(
                 {
                     "picture_id": picture["picture_id"],
-                    "image": first_scene["unique_image"],
-                    "representative_time": first_scene["representative_time"],
+                    "image": representative_scene["unique_image"],
+                    "representative_time": representative_scene["representative_time"],
                     "label_suffix": f"  ({len(occurrences)} occurrence(s))",
                 }
             )
@@ -756,12 +1187,15 @@ def main(argv: Iterable[str] | None = None) -> int:
                 "duplicate_threshold": args.duplicate_threshold,
                 "name_prefix": picture_prefix,
                 "analysis_height": args.download_height if is_url else None,
+                "download_attempt_timeout": (
+                    args.download_attempt_timeout if is_url else None
+                ),
                 "final_height": args.final_height,
                 "analysis_only": args.analysis_only,
             },
             "scenes": scenes,
         }
-        (output_dir / "scenes.json").write_text(
+        (staging_dir / "scenes.json").write_text(
             json.dumps(manifest, indent=2), encoding="utf-8"
         )
         unique_manifest = {
@@ -773,15 +1207,19 @@ def main(argv: Iterable[str] | None = None) -> int:
             "duplicate_threshold": args.duplicate_threshold,
             "pictures": unique_pictures,
         }
-        (output_dir / "unique_pictures.json").write_text(
+        (staging_dir / "unique_pictures.json").write_text(
             json.dumps(unique_manifest, indent=2), encoding="utf-8"
         )
-        _write_contact_sheet(scenes, output_dir / "contact-sheet.jpg", output_dir)
+        _write_contact_sheet(scenes, staging_dir / "contact-sheet.jpg", staging_dir)
         _write_contact_sheet(
             unique_sheet_entries,
-            output_dir / "contact-sheet-unique.jpg",
-            output_dir,
+            staging_dir / "contact-sheet-unique.jpg",
+            staging_dir,
         )
+        _publish_output(staging_dir, output_dir)
+        staging_dir = None
+        if video_id is not None and args.max_duration is None:
+            _mark_video_completed(video_id, completion_file)
         print(
             f"Detected {len(scenes)} scene occurrence(s), "
             f"{len(unique_pictures)} unique picture(s)."
@@ -789,9 +1227,15 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"Results: {output_dir}")
         print(f"Threshold: {threshold:.5f}")
         return 0
-    except (FileNotFoundError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    finally:
+        if staging_dir is not None and staging_dir.exists():
+            try:
+                _remove_tree(staging_dir)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

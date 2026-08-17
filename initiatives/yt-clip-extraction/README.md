@@ -59,6 +59,24 @@ values and points to one canonical image. Nothing is deleted during
 deduplication. The two contact sheets show all occurrences and unique pictures
 respectively.
 
+Results are assembled in a staging directory and published as one complete
+replacement. A failed run leaves the previous output intact. Successful images
+already in `output/pictures/unique/` are carried into every later successful
+publication and are never deleted; occurrences, manifests, and contact sheets
+describe the most recently completed video.
+
+After a full YouTube video finishes successfully, its video ID is appended to
+`work/completed-videos.txt`. A later request for the same ID stops immediately,
+before downloading or analysis. The file is plain text with one video ID per
+line. Use `--force` when you intentionally want to process an ID again.
+
+Videos are processed sequentially. When a new YouTube ID starts after any
+successful completion, `work/downloads/` is cleared before the new download;
+`.gitkeep` is retained. A forced rerun of an already completed ID keeps its
+compatible cache. `work/current-video.txt` tracks unfinished work, so retrying
+the same video preserves its cache and starting a different video is refused
+until the current one completes.
+
 Generated names include the source origin. For example, this video produces
 `YT-LKxhBAAAa-M_001.jpg` in both the occurrence and unique folders. Local files
 use a sanitized `FILE-...` prefix instead.
@@ -67,9 +85,23 @@ use a sanitized `FILE-...` prefix instead.
 
 For a YouTube URL, analysis and final extraction are deliberately separated:
 
-- `work/downloads/source-analysis.*` is the small proxy used for detection.
-- `work/downloads/source-full.*` is the best available video stream used for
-  the final JPEGs.
+- `work/downloads/YT-VIDEO_ID_analysis-h360-CODEC.*` is the small proxy used for
+  detection.
+- `work/downloads/YT-VIDEO_ID_full-best-CODEC.*` is the best available video stream
+  used for the final JPEGs.
+
+The quality and codec strategy are part of the download cache key, so changing
+quality cannot silently reuse an incompatible file. Height-capped analysis
+downloads try H.264 first, then combined video/audio, VP9, and any available
+codec. Uncapped final downloads prefer H.264, VP9, and any video-only stream
+before a usually lower-resolution combined stream. Each attempt has bounded
+retries, a socket timeout, a configurable overall timeout, and a durable
+`*.download.log`. Partial files are never accepted as cached media.
+All compatible strategy caches are validated before any network request, so an
+available fallback cannot trigger a redundant preferred-format download.
+
+Use `--download-attempt-timeout SECONDS` to change the default 1800-second limit
+for each strategy.
 
 The final stream is not limited by `--download-height` unless you provide
 `--final-height`. YouTube Premium access does not itself create a higher
@@ -97,6 +129,12 @@ python extract_pictures.py `
 The downloader automatically detects Deno at `%USERPROFILE%\.deno\bin\deno.exe`
 as well as Deno on `PATH`.
 
+Run the regression suite with:
+
+```powershell
+python -m unittest discover -s . -p "test_*.py" -v
+```
+
 ## Folder layout
 
 ```text
@@ -105,6 +143,7 @@ output/pictures/        # extracted pictures, manifest, contact sheet
 output/clips/           # manually extracted video clips
 work/downloads/         # downloaded YouTube proxies; ignored by Git
 work/frames/            # optional intermediate/debug frames; ignored by Git
+work/completed-videos.txt # completed YouTube IDs; ignored by Git
 ```
 
 Each working folder contains a `.gitkeep` so the structure exists in a fresh
