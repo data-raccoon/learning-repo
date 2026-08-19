@@ -1218,7 +1218,11 @@ def main(argv: Iterable[str] | None = None) -> int:
         )
         _publish_output(staging_dir, output_dir)
         staging_dir = None
-        if video_id is not None and args.max_duration is None:
+        if (
+            video_id is not None
+            and args.max_duration is None
+            and not args.analysis_only
+        ):
             _mark_video_completed(video_id, completion_file)
         print(
             f"Detected {len(scenes)} scene occurrence(s), "
