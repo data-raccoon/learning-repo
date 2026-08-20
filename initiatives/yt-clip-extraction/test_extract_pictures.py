@@ -171,6 +171,34 @@ class DownloadCacheTests(unittest.TestCase):
             self.assertIn("--no-continue", commands[0])
             self.assertIn("--force-overwrites", commands[0])
 
+    def test_download_passes_authenticated_transport_options(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                template = Path(command[command.index("--output") + 1])
+                Path(str(template).replace("%(ext)s", "mp4")).write_bytes(b"x" * 2048)
+                return subprocess.CompletedProcess(command, 0)
+
+            with mock.patch.object(extract_pictures.shutil, "which", return_value="yt-dlp"), \
+                 mock.patch.object(extract_pictures, "_find_deno", return_value=None), \
+                 mock.patch.object(extract_pictures, "_validate_download"), \
+                 mock.patch.object(extract_pictures.subprocess, "run", side_effect=run):
+                extract_pictures._download_url(
+                    "https://youtu.be/abc123",
+                    root,
+                    360,
+                    "YT-abc123_analysis-h360",
+                    youtube_player_client="mweb",
+                    http_chunk_size="10M",
+                )
+
+            self.assertIn("youtube:player_client=mweb", commands[0])
+            self.assertIn("--http-chunk-size", commands[0])
+            self.assertIn("10M", commands[0])
+
 
 class OutputPublishingTests(unittest.TestCase):
     def test_publish_replaces_complete_old_output(self) -> None:

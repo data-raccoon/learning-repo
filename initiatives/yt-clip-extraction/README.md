@@ -23,7 +23,7 @@ pip install -r requirements.txt
 Run it against a local video:
 
 ```powershell
-python extract_pictures.py `
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py `
   ".\video.mp4" `
   --output-dir ".\output\pictures"
 ```
@@ -115,6 +115,18 @@ python extract_pictures.py `
 ```
 
 Use `--analysis-only` only when small proxy images are acceptable.
+
+Authenticated integrations can select a compatible player client and bounded
+HTTP chunks explicitly. The separate `yt-edge-cookie-bridge` initiative uses
+these options automatically with the live Edge session:
+
+```powershell
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py `
+  "https://www.youtube.com/watch?v=VIDEO_ID" `
+  --cookies-file ".\work\cookies.txt" `
+  --youtube-player-client mweb `
+  --http-chunk-size 10M
+```
 
 The extractor also accepts a JSON cookie export with `--cookies-file`. For
 minimal exports containing only cookie names and values, missing domains are

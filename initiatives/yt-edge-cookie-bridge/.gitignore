@@ -1,0 +1,6 @@
+native-host/bin/
+native-host/obj/
+__pycache__/
+tests/__pycache__/
+*.pyc
+

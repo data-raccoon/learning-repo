@@ -540,6 +540,8 @@ def _download_url(
     cookies_from_browser: str | None = None,
     cookies_file: Path | None = None,
     attempt_timeout: float = 1800.0,
+    youtube_player_client: str | None = None,
+    http_chunk_size: str | None = None,
 ) -> Path:
     if cookies_from_browser and cookies_file:
         raise ValueError("Use either --cookies-from-browser or --cookies-file, not both")
@@ -593,6 +595,13 @@ def _download_url(
     deno = _find_deno()
     if deno:
         common_command += ["--js-runtimes", f"deno:{deno}"]
+    if youtube_player_client:
+        common_command += [
+            "--extractor-args",
+            f"youtube:player_client={youtube_player_client}",
+        ]
+    if http_chunk_size:
+        common_command += ["--http-chunk-size", http_chunk_size]
     if cookies_from_browser:
         common_command += ["--cookies-from-browser", cookies_from_browser]
     temporary_cookie_file = None
@@ -657,6 +666,8 @@ def _resolve_source(
     cookies_from_browser: str | None = None,
     cookies_file: Path | None = None,
     attempt_timeout: float = 1800.0,
+    youtube_player_client: str | None = None,
+    http_chunk_size: str | None = None,
 ) -> Path:
     if source.startswith(("http://", "https://")):
         return _download_url(
@@ -667,6 +678,8 @@ def _resolve_source(
             cookies_from_browser=cookies_from_browser,
             cookies_file=cookies_file,
             attempt_timeout=attempt_timeout,
+            youtube_player_client=youtube_player_client,
+            http_chunk_size=http_chunk_size,
         )
     path = Path(source).expanduser()
     if not path.is_file():
@@ -774,6 +787,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Netscape cookies.txt or JSON cookie export",
     )
     parser.add_argument(
+        "--youtube-player-client",
+        default=None,
+        help="Optional yt-dlp YouTube player client, e.g. mweb",
+    )
+    parser.add_argument(
+        "--http-chunk-size",
+        default=None,
+        help="Optional yt-dlp HTTP chunk size, e.g. 10M",
+    )
+    parser.add_argument(
         "--max-duration",
         type=float,
         default=None,
@@ -813,6 +836,10 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--final-height must be greater than zero")
     if args.max_duration is not None and args.max_duration <= 0:
         raise ValueError("--max-duration must be greater than zero")
+    if args.http_chunk_size is not None and not re.fullmatch(
+        r"[1-9]\d*(?:\.\d+)?[KMG]?", args.http_chunk_size, re.IGNORECASE
+    ):
+        raise ValueError("--http-chunk-size must be a positive size, e.g. 10M")
 
 
 def _youtube_video_id(source: str) -> str | None:
@@ -1049,6 +1076,8 @@ def main(argv: Iterable[str] | None = None) -> int:
             args.cookies_from_browser,
             args.cookies_file,
             args.download_attempt_timeout,
+            args.youtube_player_client,
+            args.http_chunk_size,
         )
         print(
             f"Analyzing {analysis_source.name} at one frame every "
@@ -1091,6 +1120,8 @@ def main(argv: Iterable[str] | None = None) -> int:
                 cookies_from_browser=args.cookies_from_browser,
                 cookies_file=args.cookies_file,
                 attempt_timeout=args.download_attempt_timeout,
+                youtube_player_client=args.youtube_player_client,
+                http_chunk_size=args.http_chunk_size,
             )
 
         starts = [0.0] + [timestamp for timestamp, _ in boundaries]
