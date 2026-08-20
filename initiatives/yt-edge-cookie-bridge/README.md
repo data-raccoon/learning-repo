@@ -81,9 +81,8 @@ It runs with `yt-clip-extraction` as its working directory and uses the separate
 ignored `work/edge-downloads` cache by default, so existing files in
 `work/downloads` are neither reused nor modified.
 
-Do not pass `--cookies-file` or `--cookies-from-browser`; the wrapper manages
-authentication. Existing download and completion caches retain their normal
-`yt-clip-extraction` behavior.
+The wrapper manages authentication automatically. Existing download and
+completion caches retain their normal `yt-clip-extraction` behavior.
 
 ## Verification
 
