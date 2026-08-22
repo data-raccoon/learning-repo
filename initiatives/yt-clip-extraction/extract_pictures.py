@@ -19,7 +19,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -28,6 +27,8 @@ from urllib.parse import parse_qs, urlparse
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+from edge_cookie_client import create_cookie_file, erase_cookie_file
 
 
 LOW_SIZE = (32, 18)
@@ -345,7 +346,7 @@ def _deduplicate_scenes(
                 None if scene_index == medoid_index else round(distance, 5)
             )
             scenes[scene_index]["picture_id"] = picture_id
-            scenes[scene_index]["unique_image"] = f"unique/{picture_id}.jpg"
+            scenes[scene_index]["unique_image"] = f"{picture_id}.jpg"
         catalog.append(
             {
                 "picture_id": picture_id,
@@ -695,8 +696,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("output/pictures"),
-        help="Directory for pictures, manifest, and contact sheet",
+        default=Path("output/unique-pictures"),
+        help="Directory for canonical pictures and their catalog",
+    )
+    parser.add_argument(
+        "--work-dir",
+        type=Path,
+        default=Path("work"),
+        help="Directory for occurrence images and analysis artifacts (default: work)",
+    )
+    parser.add_argument(
+        "--completed-list",
+        type=Path,
+        default=Path("output/completed-pictures.txt"),
+        help="Completed YouTube picture IDs (default: output/completed-pictures.txt)",
     )
     parser.add_argument(
         "--sample-interval",
@@ -755,8 +768,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--download-dir",
         type=Path,
-        default=Path("work/downloads"),
-        help="Directory for downloaded YouTube sources (default: work/downloads)",
+        default=Path("work/edge-downloads"),
+        help="Directory for authenticated YouTube downloads (default: work/edge-downloads)",
     )
     parser.add_argument(
         "--download-attempt-timeout",
@@ -776,15 +789,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Keep the low-resolution analysis proxy for final images too",
     )
     parser.add_argument(
-        "--cookies-from-browser",
-        default=None,
-        help="Browser name/profile for yt-dlp, e.g. chrome or edge:Default",
-    )
-    parser.add_argument(
-        "--cookies-file",
-        type=Path,
-        default=None,
-        help="Netscape cookies.txt or JSON cookie export",
+        "--bridge-timeout",
+        type=float,
+        default=20.0,
+        help="Seconds to wait for cookies from the live Edge session (default: 20)",
     )
     parser.add_argument(
         "--youtube-player-client",
@@ -820,6 +828,7 @@ def _validate_args(args: argparse.Namespace) -> None:
         "--duplicate-threshold": args.duplicate_threshold,
         "--download-height": args.download_height,
         "--download-attempt-timeout": args.download_attempt_timeout,
+        "--bridge-timeout": args.bridge_timeout,
     }
     for option, value in positive_values.items():
         if value <= 0:
@@ -852,6 +861,17 @@ def _youtube_video_id(source: str) -> str | None:
     return video_id or None
 
 
+def _edge_cookie_url(source: str) -> str:
+    """Normalize supported short links to the HTTPS host allowed by the bridge."""
+
+    parsed = urlparse(source)
+    if parsed.scheme == "https" and parsed.netloc.lower().endswith("youtu.be"):
+        video_id = _youtube_video_id(source)
+        if video_id:
+            return f"https://www.youtube.com/watch?v={video_id}"
+    return source
+
+
 def _completed_video_sequence(completion_file: Path) -> list[str]:
     if not completion_file.is_file():
         return []
@@ -877,50 +897,6 @@ def _mark_video_completed(video_id: str, completion_file: Path) -> None:
         ):
             stream.write("\n")
         stream.write(video_id + "\n")
-
-
-def _publish_output(staging_dir: Path, output_dir: Path) -> None:
-    """Publish a completed run as one directory swap, restoring on failure."""
-
-    backup_dir: Path | None = None
-    _make_tree_writable(staging_dir)
-    if output_dir.exists():
-        _make_tree_writable(output_dir)
-        backup_dir = output_dir.with_name(
-            f".{output_dir.name}.backup-{uuid.uuid4().hex}"
-        )
-        try:
-            output_dir.replace(backup_dir)
-        except OSError:
-            _publish_output_in_place(staging_dir, output_dir, backup_dir)
-            return
-    try:
-        staging_dir.replace(output_dir)
-    except Exception:
-        if backup_dir is not None and backup_dir.exists() and not output_dir.exists():
-            _make_tree_writable(backup_dir)
-            backup_dir.replace(output_dir)
-        raise
-    if backup_dir is not None:
-        _remove_tree(backup_dir)
-
-
-def _publish_output_in_place(
-    staging_dir: Path, output_dir: Path, backup_dir: Path
-) -> None:
-    """Publish with rollback when OneDrive denies renaming the output root."""
-
-    shutil.copytree(output_dir, backup_dir)
-    try:
-        _clear_directory(output_dir, preserve_names={"unique"})
-        shutil.copytree(staging_dir, output_dir, dirs_exist_ok=True)
-    except Exception:
-        _clear_directory(output_dir, preserve_names={"unique"})
-        shutil.copytree(backup_dir, output_dir, dirs_exist_ok=True)
-        raise
-    else:
-        _remove_tree(staging_dir)
-        _remove_tree(backup_dir)
 
 
 def _clear_directory(root: Path, preserve_names: set[str] | None = None) -> None:
@@ -1008,16 +984,6 @@ def _clear_download_cache(download_dir: Path) -> None:
             child.unlink()
 
 
-def _seed_successful_unique(staging_dir: Path, output_dir: Path) -> None:
-    """Carry successful unique images forward into the next staged result."""
-
-    successful_unique = output_dir / "unique"
-    if successful_unique.is_dir():
-        shutil.copytree(
-            successful_unique, staging_dir / "unique", dirs_exist_ok=True
-        )
-
-
 def main(argv: Iterable[str] | None = None) -> int:
     # Windows consoles may still expose a legacy code page. Video filenames
     # from YouTube commonly contain Unicode punctuation or emoji.
@@ -1027,9 +993,10 @@ def main(argv: Iterable[str] | None = None) -> int:
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     output_dir = args.output_dir.resolve()
-    completion_file = Path("work/completed-videos.txt").resolve()
-    current_file = Path("work/current-video.txt").resolve()
-    staging_dir: Path | None = None
+    work_dir = args.work_dir.resolve()
+    completion_file = args.completed_list.resolve()
+    current_file = work_dir / "current-video.txt"
+    edge_cookie_path: Path | None = None
 
     try:
         _validate_args(args)
@@ -1058,26 +1025,24 @@ def main(argv: Iterable[str] | None = None) -> int:
                 print(f"Cleared download cache before new video: {download_cache}")
             if sequential_action != "reuse":
                 _set_current_video_id(video_id, current_file)
-        output_dir.parent.mkdir(parents=True, exist_ok=True)
-        staging_dir = Path(
-            tempfile.mkdtemp(prefix=f".{output_dir.name}.staging-", dir=output_dir.parent)
-        )
-        marker = output_dir / ".gitkeep"
-        if marker.is_file():
-            shutil.copyfile(marker, staging_dir / marker.name)
-        _seed_successful_unique(staging_dir, output_dir)
-
         is_url = args.source.startswith(("http://", "https://"))
+        if is_url:
+            edge_cookie_path = create_cookie_file(
+                _edge_cookie_url(args.source), args.bridge_timeout
+            )
+            print("Received live YouTube cookies from Edge for this run.")
+        youtube_player_client = args.youtube_player_client or ("mweb" if is_url else None)
+        http_chunk_size = args.http_chunk_size or ("10M" if is_url else None)
         picture_prefix = _source_prefix(args.source)
         analysis_source = _resolve_source(
             args.source,
             args.download_dir,
             args.download_height,
-            args.cookies_from_browser,
-            args.cookies_file,
+            None,
+            edge_cookie_path,
             args.download_attempt_timeout,
-            args.youtube_player_client,
-            args.http_chunk_size,
+            youtube_player_client,
+            http_chunk_size,
         )
         print(
             f"Analyzing {analysis_source.name} at one frame every "
@@ -1117,18 +1082,24 @@ def main(argv: Iterable[str] | None = None) -> int:
                 args.download_dir,
                 args.final_height,
                 label=_download_label(args.source, "full", args.final_height),
-                cookies_from_browser=args.cookies_from_browser,
-                cookies_file=args.cookies_file,
+                cookies_file=edge_cookie_path,
                 attempt_timeout=args.download_attempt_timeout,
-                youtube_player_client=args.youtube_player_client,
-                http_chunk_size=args.http_chunk_size,
+                youtube_player_client=youtube_player_client,
+                http_chunk_size=http_chunk_size,
             )
 
+        work_dir.mkdir(parents=True, exist_ok=True)
+        output_dir.parent.mkdir(parents=True, exist_ok=True)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        preserved_output = {".gitkeep"}
+        preserved_output.update(path.name for path in output_dir.glob("*.jpg"))
+        _clear_directory(output_dir, preserve_names=preserved_output)
+
         starts = [0.0] + [timestamp for timestamp, _ in boundaries]
-        occurrences_dir = staging_dir / "occurrences"
-        unique_dir = staging_dir / "unique"
+        occurrences_dir = work_dir / "occurrences"
+        if occurrences_dir.exists():
+            _clear_directory(occurrences_dir, preserve_names={".gitkeep"})
         occurrences_dir.mkdir(parents=True, exist_ok=True)
-        unique_dir.mkdir(parents=True, exist_ok=True)
         scenes = []
         scene_descriptors = []
         for index, start in enumerate(starts):
@@ -1171,8 +1142,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         unique_sheet_entries = []
         for picture in catalog:
             representative_scene = scenes[picture["representative_scene_index"]]
-            unique_path = staging_dir / representative_scene["unique_image"]
-            shutil.copyfile(staging_dir / representative_scene["image"], unique_path)
+            unique_path = output_dir / representative_scene["unique_image"]
+            shutil.copyfile(work_dir / representative_scene["image"], unique_path)
             occurrences = [
                 {
                     "scene_number": scenes[scene_index]["scene_number"],
@@ -1226,7 +1197,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             },
             "scenes": scenes,
         }
-        (staging_dir / "scenes.json").write_text(
+        (work_dir / "scenes.json").write_text(
             json.dumps(manifest, indent=2), encoding="utf-8"
         )
         unique_manifest = {
@@ -1238,17 +1209,17 @@ def main(argv: Iterable[str] | None = None) -> int:
             "duplicate_threshold": args.duplicate_threshold,
             "pictures": unique_pictures,
         }
-        (staging_dir / "unique_pictures.json").write_text(
+        (work_dir / "unique_pictures.json").write_text(
             json.dumps(unique_manifest, indent=2), encoding="utf-8"
         )
-        _write_contact_sheet(scenes, staging_dir / "contact-sheet.jpg", staging_dir)
+        _write_contact_sheet(
+            scenes, work_dir / "contact-sheet-occurrences.jpg", work_dir
+        )
         _write_contact_sheet(
             unique_sheet_entries,
-            staging_dir / "contact-sheet-unique.jpg",
-            staging_dir,
+            work_dir / "contact-sheet.jpg",
+            output_dir,
         )
-        _publish_output(staging_dir, output_dir)
-        staging_dir = None
         if (
             video_id is not None
             and args.max_duration is None
@@ -1266,11 +1237,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
     finally:
-        if staging_dir is not None and staging_dir.exists():
-            try:
-                _remove_tree(staging_dir)
-            except OSError:
-                pass
+        erase_cookie_file(edge_cookie_path)
 
 
 if __name__ == "__main__":

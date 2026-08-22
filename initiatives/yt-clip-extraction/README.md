@@ -1,173 +1,115 @@
 # YouTube clip and picture extraction
 
-This initiative contains two extraction workflows and uses the sibling Edge
-bridge for authenticated YouTube picture downloads:
+This initiative owns the complete media-extraction workflow:
 
-- `extract_clip.py` is for manually known time ranges.
-- `extract_pictures.py` detects persistent visual-picture changes and saves
-  one representative image per scene.
+- `extract_clip.py` extracts manually selected time ranges.
+- `extract_pictures.py` detects persistent visual changes, fetches live
+  YouTube cookies from the installed Edge bridge, and publishes canonical
+  pictures.
+- `edge_cookie_client.py` is the consumer-side client for the bridge's
+  current-user-only Windows named pipe.
+- `run_random_video.py` processes one random queued YouTube ID.
 
-The picture detector is designed for videos where the displayed picture stays
-visible for roughly 60–200 seconds while an ambient lighting animation repeats
-every 5–6 seconds. It samples every two seconds and compares temporal median
-descriptors over twelve-second windows, so the animation is treated as noise.
+The sibling `yt-edge-cookie-bridge` initiative is now only the installable Edge
+extension and native host. Extraction code does not live there.
 
-## Picture extraction
+## Setup
 
-Install the dependencies:
+Install the Python dependencies:
 
 ```powershell
-cd initiatives/yt-clip-extraction
+Set-Location initiatives\yt-clip-extraction
 pip install -r requirements.txt
 ```
 
-Run it against a local video:
+For YouTube URLs, first complete the bridge's
+[one-time installation](../yt-edge-cookie-bridge/README.md#one-time-installation).
+Keep Edge running with the extension enabled.
+
+## Picture extraction
+
+YouTube uses the live Edge session by default and is the only authenticated
+download path:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py `
-  ".\video.mp4" `
-  --output-dir ".\output\pictures"
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" .\extract_pictures.py `
+  "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-For a YouTube URL, use the Edge bridge wrapper by default. It reads the live
-signed-in Edge session automatically, downloads a 360p proxy for analysis, and
-then downloads the best available video stream for the final images. Complete
-the bridge's [one-time installation](../yt-edge-cookie-bridge/README.md#one-time-installation)
-first:
+Local videos need no bridge:
 
 ```powershell
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" `
-  ..\yt-edge-cookie-bridge\extract_with_edge.py `
-  "https://www.youtube.com/watch?v=VIDEO_ID" `
-  --output-dir ".\output\pictures"
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" .\extract_pictures.py `
+  ".\video.mp4"
 ```
 
-Generated files:
+The extractor requests cookies once per run, writes a temporary Netscape jar,
+uses the authenticated `mweb` player with 10 MiB HTTP chunks, then overwrites
+and removes the jar. Cookie values are not logged or stored in the repository.
+
+## Artifact layout
 
 ```text
-output/pictures/
-  occurrences/
-    scene_001.jpg
-    scene_002.jpg
-  unique/
-    picture_001.jpg
-  contact-sheet.jpg
-  contact-sheet-unique.jpg
-  scenes.json
-  unique_pictures.json
+output/
+  unique-pictures/       # durable canonical JPEGs only; created when needed
+  completed-pictures.txt # completed YouTube picture IDs
+input/
+  pictures-todo.txt      # pending YouTube IDs for run_random_video.py
+work/
+  occurrences/           # replaceable per-scene JPEGs for the current run
+  contact-sheet-occurrences.jpg # occurrence review sheet
+  contact-sheet.jpg      # unique-picture review sheet
+  scenes.json            # occurrence and boundary details
+  unique_pictures.json   # canonical catalog and occurrence grouping
+  edge-downloads/        # authenticated analysis/final media cache
+  current-video.txt
 ```
 
-`scenes.json` retains every detected scene occurrence, including repeated
-pictures, timestamps, representative images, and duplicate distances.
-`unique_pictures.json` groups those occurrences under stable `picture_id`
-values and points to one canonical image. Nothing is deleted during
-deduplication. The two contact sheets show all occurrences and unique pictures
-respectively.
+`work/occurrences`, both contact sheets, and both JSON manifests are analysis
+material, not published output. The unique catalog records repeated occurrences
+under stable `picture_id` values and points to canonical images in
+`output/unique-pictures`. That output directory contains only canonical JPEGs
+and is created automatically when needed. Existing canonical JPEGs are retained
+across successful runs; working artifacts describe the latest run.
 
-Results are assembled in a staging directory and published as one complete
-replacement. A failed run leaves the previous output intact. Successful images
-already in `output/pictures/unique/` are carried into every later successful
-publication and are never deleted; occurrences, manifests, and contact sheets
-describe the most recently completed video.
+The default output and work roots can be changed with `--output-dir` and
+`--work-dir`. Authenticated downloads default to `work/edge-downloads` and can
+be relocated with `--download-dir`.
 
-After a full YouTube video finishes successfully, its video ID is appended to
-`work/completed-videos.txt`. A later request for the same ID stops immediately,
-before downloading or analysis. The file is plain text with one video ID per
-line. Use `--force` when you intentionally want to process an ID again.
+After a full YouTube video succeeds, its ID is appended to
+`output/completed-pictures.txt`. A later request for that ID exits before
+requesting cookies or downloading unless `--force` is supplied. Override the
+list with `--completed-list` when needed. The extractor refuses to abandon an
+unfinished current video. Advancing to a new video clears the prior download
+cache.
 
-Videos are processed sequentially. When a new YouTube ID starts after any
-successful completion, `work/edge-downloads/` is cleared before the new download;
-`.gitkeep` is retained. A forced rerun of an already completed ID keeps its
-compatible cache. `work/current-video.txt` tracks unfinished work, so retrying
-the same video preserves its cache and starting a different video is refused
-until the current one completes.
+`run_random_video.py` reads pending IDs from `input/pictures-todo.txt` by
+default and removes an ID only after its extraction succeeds. Override it with
+`--list` when needed.
 
-Generated names include the source origin. For example, this video produces
-`YT-LKxhBAAAa-M_001.jpg` in both the occurrence and unique folders. Local files
-use a sanitized `FILE-...` prefix instead.
+Analysis uses a height-capped proxy (360p by default); final JPEGs use the best
+available stream unless `--final-height` is set. Use `--analysis-only` only when
+proxy-quality pictures are acceptable. Each codec strategy has bounded retries,
+a socket timeout, a configurable `--download-attempt-timeout`, and a durable
+download log.
 
-### Image quality
+The detector is tuned for still pictures with a repeating ambient-lighting
+animation: two-second sampling, twelve-second temporal windows, a 30-second
+minimum scene duration, and descriptor-based duplicate grouping. Useful tuning
+options include `--sample-interval`, `--window-seconds`, `--threshold`,
+`--duplicate-threshold`, and `--settle-seconds`.
 
-For a YouTube URL, analysis and final extraction are deliberately separated:
-
-- `work/edge-downloads/YT-VIDEO_ID_analysis-h360-CODEC.*` is the small proxy used for
-  detection.
-- `work/edge-downloads/YT-VIDEO_ID_full-best-CODEC.*` is the best available video stream
-  used for the final JPEGs.
-
-The quality and codec strategy are part of the download cache key, so changing
-quality cannot silently reuse an incompatible file. Height-capped analysis
-downloads try H.264 first, then combined video/audio, VP9, and any available
-codec. Uncapped final downloads prefer H.264, VP9, and any video-only stream
-before a usually lower-resolution combined stream. Each attempt has bounded
-retries, a socket timeout, a configurable overall timeout, and a durable
-`*.download.log`. Partial files are never accepted as cached media.
-All compatible strategy caches are validated before any network request, so an
-available fallback cannot trigger a redundant preferred-format download.
-
-Use `--download-attempt-timeout SECONDS` to change the default 1800-second limit
-for each strategy.
-
-The final stream is not limited by `--download-height` unless you provide
-`--final-height`. The Edge bridge automatically supplies the live authenticated
-session, selects the compatible `mweb` player, limits HTTP chunks to 10 MiB,
-and isolates authenticated downloads from legacy caches. Use `--analysis-only`
-only when small proxy images are acceptable.
-
-The downloader automatically detects Deno at `%USERPROFILE%\.deno\bin\deno.exe`
-as well as Deno on `PATH`.
-
-Run the regression suite with:
+Run tests with:
 
 ```powershell
 & "$env:USERPROFILE\.venvs\all\Scripts\python.exe" `
   -m unittest discover -s . -p "test_*.py" -v
 ```
 
-## Folder layout
-
-```text
-input/                  # optional local source videos; ignored by Git
-output/pictures/        # extracted pictures, manifest, contact sheet
-output/clips/           # manually extracted video clips
-work/edge-downloads/    # authenticated YouTube downloads; ignored by Git
-work/frames/            # optional intermediate/debug frames; ignored by Git
-work/completed-videos.txt # completed YouTube IDs; ignored by Git
-```
-
-Each working folder contains a `.gitkeep` so the structure exists in a fresh
-checkout. Ignore rules are consolidated in the initiative-root `.gitignore`;
-generated media remains ignored because it can be large or reproducible.
-
-Useful tuning options:
-
-```powershell
-# Quick smoke test on the first two minutes
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py ".\video.mp4" --max-duration 120
-
-# More precise boundary sampling for difficult transitions
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py ".\video.mp4" --sample-interval 1
-
-# Manually lower the threshold if genuine picture changes are being missed
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" extract_pictures.py ".\video.mp4" --threshold 0.10
-```
-
-Default parameters are intentionally matched to this use case:
-
-| Parameter | Default | Purpose |
-| --- | ---: | --- |
-| `--sample-interval` | `2s` | Avoids excessive decoding and flicker phase-locking |
-| `--window-seconds` | `12s` | Gives each side of a boundary more than two animation cycles |
-| `--min-scene-duration` | `30s` | Rejects transient false scenes |
-| `--persist-samples` | `2` | Requires a change to remain visible |
-| `--settle-seconds` | `6s` | Selects the picture after the transition |
-| `--duplicate-threshold` | `0.08` | Descriptor distance below which pictures are grouped |
-| `--final-height` | best available | Optional cap for the final image source |
-
 ## Manual clip extraction
 
 ```powershell
-python extract_clip.py `
+& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" .\extract_clip.py `
   "https://www.youtube.com/watch?v=3VBIOskt_Kw" `
   --start 1680 `
   --end 1800 `

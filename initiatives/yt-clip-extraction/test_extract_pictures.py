@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
-import os
-import stat
+import io
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,10 +15,13 @@ import numpy as np
 
 
 MODULE_PATH = Path(__file__).with_name("extract_pictures.py")
+sys.path.insert(0, str(MODULE_PATH.parent))
 SPEC = importlib.util.spec_from_file_location("extract_pictures", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 extract_pictures = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(extract_pictures)
+
+import edge_cookie_client  # noqa: E402
 
 
 def descriptor(value: float) -> np.ndarray:
@@ -200,69 +203,123 @@ class DownloadCacheTests(unittest.TestCase):
             self.assertIn("10M", commands[0])
 
 
-class OutputPublishingTests(unittest.TestCase):
-    def test_publish_replaces_complete_old_output(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            output = root / "pictures"
-            staging = root / ".pictures.staging-test"
-            output.mkdir()
-            staging.mkdir()
-            (output / "stale.jpg").write_bytes(b"old")
-            (staging / "scenes.json").write_text("{}", encoding="utf-8")
-            if os.name == "nt":
-                output.chmod(stat.S_IREAD)
-                staging.chmod(stat.S_IREAD)
-
-            extract_pictures._publish_output(staging, output)
-
-            self.assertFalse((output / "stale.jpg").exists())
-            self.assertEqual((output / "scenes.json").read_text(encoding="utf-8"), "{}")
-            self.assertFalse(staging.exists())
-            self.assertEqual(list(root.glob(".pictures.backup-*")), [])
-
-    def test_in_place_publish_replaces_old_output_and_removes_backup(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            output = root / "pictures"
-            staging = root / ".pictures.staging-test"
-            backup = root / ".pictures.backup-test"
-            output.mkdir()
-            staging.mkdir()
-            (output / "stale.jpg").write_bytes(b"old")
-            (output / "unique").mkdir()
-            (output / "unique" / "YT-old_001.jpg").write_bytes(b"unique-old")
-            (staging / "unique").mkdir()
-            (staging / "unique" / "YT-new_001.jpg").write_bytes(b"unique-new")
-            (staging / "scenes.json").write_text("{}", encoding="utf-8")
-
-            extract_pictures._publish_output_in_place(staging, output, backup)
-
-            self.assertFalse((output / "stale.jpg").exists())
-            self.assertEqual((output / "scenes.json").read_text(encoding="utf-8"), "{}")
-            self.assertEqual(
-                (output / "unique" / "YT-old_001.jpg").read_bytes(), b"unique-old"
+class EdgeCookieClientTests(unittest.TestCase):
+    def test_accepts_only_https_youtube_hosts(self) -> None:
+        self.assertTrue(
+            edge_cookie_client.is_youtube_url(
+                "https://www.youtube.com/watch?v=abc123"
             )
-            self.assertEqual(
-                (output / "unique" / "YT-new_001.jpg").read_bytes(), b"unique-new"
+        )
+        self.assertFalse(
+            edge_cookie_client.is_youtube_url(
+                "https://youtube.com.example.test/watch?v=abc123"
             )
-            self.assertFalse(staging.exists())
-            self.assertFalse(backup.exists())
+        )
+        self.assertFalse(
+            edge_cookie_client.is_youtube_url(
+                "http://www.youtube.com/watch?v=abc123"
+            )
+        )
 
-    def test_successful_unique_images_are_seeded_into_staging(self) -> None:
+    def test_protocol_message_round_trip(self) -> None:
+        stream = io.BytesIO()
+        expected = {"type": "get_cookies", "url": "https://www.youtube.com/"}
+        edge_cookie_client.write_message(stream, expected)
+        stream.seek(0)
+        self.assertEqual(edge_cookie_client.read_message(stream), expected)
+
+    def test_cookie_format_handles_http_only_and_rejects_newlines(self) -> None:
+        lines = edge_cookie_client.netscape_cookie_lines(
+            [
+                {
+                    "domain": ".youtube.com",
+                    "hostOnly": False,
+                    "httpOnly": True,
+                    "name": "SID",
+                    "path": "/",
+                    "secure": True,
+                    "expirationDate": 1234.8,
+                    "value": "secret",
+                },
+                {"domain": ".youtube.com", "name": "BAD\nNAME", "value": "x"},
+            ]
+        )
+        self.assertEqual(lines[0], "# Netscape HTTP Cookie File")
+        self.assertEqual(
+            lines[1],
+            "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1234\tSID\tsecret",
+        )
+        self.assertEqual(len(lines), 2)
+
+
+class OutputDirectoryTests(unittest.TestCase):
+    def test_clear_output_preserves_unique_and_removes_other_generated_files(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "pictures"
-            staging = root / ".pictures.staging-test"
             (output / "unique").mkdir(parents=True)
-            staging.mkdir()
             (output / "unique" / "YT-old_001.jpg").write_bytes(b"old")
+            (output / ".gitkeep").write_text("", encoding="utf-8")
+            (output / "occurrences").mkdir()
+            (output / "occurrences" / "stale.jpg").write_bytes(b"stale")
+            (output / "scenes.json").write_text("old", encoding="utf-8")
 
-            extract_pictures._seed_successful_unique(staging, output)
+            extract_pictures._clear_directory(
+                output, preserve_names={".gitkeep", "unique"}
+            )
 
             self.assertEqual(
-                (staging / "unique" / "YT-old_001.jpg").read_bytes(), b"old"
+                (output / "unique" / "YT-old_001.jpg").read_bytes(), b"old"
             )
+            self.assertTrue((output / ".gitkeep").exists())
+            self.assertFalse((output / "occurrences").exists())
+            self.assertFalse((output / "scenes.json").exists())
+
+    def test_main_splits_occurrences_from_unique_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "video.mp4"
+            source.write_bytes(b"placeholder")
+            work = root / "work"
+            output = root / "output" / "unique-pictures"
+            descriptors = [descriptor(0.2) for _ in range(31)]
+
+            with mock.patch.object(
+                extract_pictures,
+                "_sample_descriptors",
+                return_value=(descriptors, 60.0),
+            ), mock.patch.object(
+                extract_pictures,
+                "_window_scores",
+                return_value=np.zeros(31, dtype=np.float32),
+            ), mock.patch.object(
+                extract_pictures, "_candidate_boundaries", return_value=[]
+            ), mock.patch.object(
+                extract_pictures,
+                "_extract_frame",
+                return_value=extract_pictures.Image.new("RGB", (20, 20), "white"),
+            ), mock.patch.object(extract_pictures, "create_cookie_file") as edge:
+                result = extract_pictures.main(
+                    [
+                        str(source),
+                        "--work-dir",
+                        str(work),
+                        "--output-dir",
+                        str(output),
+                        "--completed-list",
+                        str(root / "completed-pictures.txt"),
+                    ]
+                )
+
+            self.assertEqual(result, 0)
+            edge.assert_not_called()
+            self.assertEqual(len(list((work / "occurrences").glob("*.jpg"))), 1)
+            self.assertEqual(len(list(output.glob("FILE-*.jpg"))), 1)
+            self.assertTrue((work / "scenes.json").is_file())
+            self.assertTrue((work / "contact-sheet-occurrences.jpg").is_file())
+            self.assertTrue((work / "unique_pictures.json").is_file())
+            self.assertTrue((work / "contact-sheet.jpg").is_file())
+            self.assertEqual(list(output.glob("*.json")), [])
 
 
 class SequentialWorkflowTests(unittest.TestCase):
@@ -287,7 +344,7 @@ class SequentialWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             current_file = root / "current-video.txt"
-            completion_file = root / "completed-videos.txt"
+            completion_file = root / "completed-pictures.txt"
             completion_file.write_text("first\nlatest\n", encoding="utf-8")
 
             self.assertEqual(
@@ -324,10 +381,14 @@ class CompletedVideoTests(unittest.TestCase):
             extract_pictures._youtube_video_id("https://youtu.be/xyz789"), "xyz789"
         )
         self.assertIsNone(extract_pictures._youtube_video_id("video.mp4"))
+        self.assertEqual(
+            extract_pictures._edge_cookie_url("https://youtu.be/xyz789"),
+            "https://www.youtube.com/watch?v=xyz789",
+        )
 
     def test_completed_ids_are_stored_once_in_plain_text(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            completion_file = Path(temporary) / "completed-videos.txt"
+            completion_file = Path(temporary) / "completed-pictures.txt"
             extract_pictures._mark_video_completed("abc123", completion_file)
             extract_pictures._mark_video_completed("abc123", completion_file)
             extract_pictures._mark_video_completed("xyz789", completion_file)
@@ -342,7 +403,7 @@ class CompletedVideoTests(unittest.TestCase):
 
     def test_mark_completed_repairs_a_missing_trailing_newline(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            completion_file = Path(temporary) / "completed-videos.txt"
+            completion_file = Path(temporary) / "completed-pictures.txt"
             completion_file.write_text("abc123", encoding="utf-8")
 
             extract_pictures._mark_video_completed("xyz789", completion_file)
@@ -365,6 +426,36 @@ class CompletedVideoTests(unittest.TestCase):
 
             self.assertEqual(result, 0)
             resolve_source.assert_not_called()
+
+    def test_main_uses_edge_by_default_and_erases_the_temporary_jar(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cookie_path = root / "edge-cookies.txt"
+            cookie_path.write_text("secret", encoding="utf-8")
+            with mock.patch.object(
+                extract_pictures, "create_cookie_file", return_value=cookie_path
+            ) as create_cookie_file, mock.patch.object(
+                extract_pictures, "erase_cookie_file"
+            ) as erase_cookie_file, mock.patch.object(
+                extract_pictures,
+                "_resolve_source",
+                side_effect=RuntimeError("stop after authentication"),
+            ):
+                result = extract_pictures.main(
+                    [
+                        self.source,
+                        "--work-dir",
+                        str(root / "work"),
+                        "--output-dir",
+                        str(root / "output"),
+                        "--completed-list",
+                        str(root / "completed-pictures.txt"),
+                    ]
+                )
+
+            self.assertEqual(result, 2)
+            create_cookie_file.assert_called_once_with(self.source, 20.0)
+            erase_cookie_file.assert_called_once_with(cookie_path)
 
 
 class ArgumentValidationTests(unittest.TestCase):
@@ -393,6 +484,12 @@ class ArgumentValidationTests(unittest.TestCase):
     def test_default_arguments_are_valid(self) -> None:
         args = extract_pictures.build_parser().parse_args(["video.mp4"])
         extract_pictures._validate_args(args)
+        self.assertEqual(args.output_dir, Path("output/unique-pictures"))
+        self.assertEqual(args.work_dir, Path("work"))
+        self.assertEqual(args.download_dir, Path("work/edge-downloads"))
+        self.assertEqual(
+            args.completed_list, Path("output/completed-pictures.txt")
+        )
 
 
 if __name__ == "__main__":

@@ -1,11 +1,12 @@
-#!/usr/bin/env python3
-"""Client and cookie-jar helpers for the Edge native messaging bridge."""
+"""Client helpers for the installed Edge native-messaging cookie bridge."""
 
 from __future__ import annotations
 
 import ctypes
 import json
+import os
 import struct
+import tempfile
 import uuid
 from pathlib import Path
 from typing import BinaryIO, Iterable
@@ -59,7 +60,9 @@ def read_message(stream: BinaryIO) -> dict:
     return message
 
 
-def _wait_for_pipe(timeout_seconds: float) -> None:
+def request_cookies(url: str, timeout_seconds: float = 20.0) -> list[dict]:
+    if not is_youtube_url(url):
+        raise ValueError("The Edge bridge accepts only HTTPS youtube.com URLs")
     timeout_ms = max(1, min(int(timeout_seconds * 1000), 0xFFFFFFFE))
     if not ctypes.windll.kernel32.WaitNamedPipeW(PIPE_PATH, timeout_ms):
         error = ctypes.get_last_error()
@@ -68,11 +71,6 @@ def _wait_for_pipe(timeout_seconds: float) -> None:
             f"extension is enabled (Windows error {error})."
         )
 
-
-def request_cookies(url: str, timeout_seconds: float = 20.0) -> list[dict]:
-    if not is_youtube_url(url):
-        raise ValueError("Only HTTPS YouTube URLs are allowed")
-    _wait_for_pipe(timeout_seconds)
     request_id = uuid.uuid4().hex
     with open(PIPE_PATH, "r+b", buffering=0) as pipe:
         write_message(
@@ -109,31 +107,48 @@ def netscape_cookie_lines(cookies: Iterable[dict]) -> list[str]:
             continue
         include_subdomains = "FALSE" if cookie.get("hostOnly") else "TRUE"
         secure = "TRUE" if cookie.get("secure") else "FALSE"
-        expiration = cookie.get("expirationDate") or 0
         try:
-            expiration_text = str(int(float(expiration)))
+            expiration = str(int(float(cookie.get("expirationDate") or 0)))
         except (TypeError, ValueError):
-            expiration_text = "0"
+            expiration = "0"
         if cookie.get("httpOnly"):
             domain = f"#HttpOnly_{domain}"
         lines.append(
             "\t".join(
-                [
-                    domain,
-                    include_subdomains,
-                    path,
-                    secure,
-                    expiration_text,
-                    name,
-                    value,
-                ]
+                [domain, include_subdomains, path, secure, expiration, name, value]
             )
         )
     return lines
 
 
-def write_netscape_cookie_file(path: Path, cookies: Iterable[dict]) -> int:
+def create_cookie_file(url: str, timeout_seconds: float = 20.0) -> Path:
+    cookies = request_cookies(url, timeout_seconds)
+    if not cookies:
+        raise BridgeError("Edge returned no cookies for this YouTube URL")
     lines = netscape_cookie_lines(cookies)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    return len(lines) - 1
+    if len(lines) == 1:
+        raise BridgeError("Edge returned no usable YouTube cookies")
+    temporary = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", suffix=".txt", prefix="yt-edge-session-", delete=False
+    )
+    try:
+        temporary.write("\n".join(lines) + "\n")
+        temporary.close()
+    except Exception:
+        temporary.close()
+        Path(temporary.name).unlink(missing_ok=True)
+        raise
+    return Path(temporary.name)
 
+
+def erase_cookie_file(path: Path | None) -> None:
+    if path is None:
+        return
+    try:
+        if path.is_file():
+            with path.open("r+b") as stream:
+                stream.write(b"\0" * path.stat().st_size)
+                stream.flush()
+                os.fsync(stream.fileno())
+    finally:
+        path.unlink(missing_ok=True)

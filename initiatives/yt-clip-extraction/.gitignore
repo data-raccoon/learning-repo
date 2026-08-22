@@ -39,18 +39,18 @@ input/*
 
 output/*
 !output/.gitkeep
-!output/pictures/
 !output/clips/
-output/pictures/*
-!output/pictures/.gitkeep
 output/clips/*
 !output/clips/.gitkeep
 
 work/*
 !work/.gitkeep
-!work/downloads/
+!work/edge-downloads/
 !work/frames/
-work/downloads/*
-!work/downloads/.gitkeep
+!work/occurrences/
+work/edge-downloads/*
+!work/edge-downloads/.gitkeep
 work/frames/*
 !work/frames/.gitkeep
+work/occurrences/*
+!work/occurrences/.gitkeep
