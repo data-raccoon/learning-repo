@@ -13,11 +13,16 @@ param(
     # The local-chat-completions backend cannot run ordinary loglikelihood or
     # multiple-choice tasks, so use generative variants where available.
     [string]$Tasks = 'gsm8k,mmlu_global_facts_generative,arc_challenge_chat,humaneval_instruct,mbpp_instruct,ifeval,truthfulqa_gen,bbq_generate,drop,jsonschema_bench_easy,wmt14-en-fr,scrolls_govreport',
-    [int]$Limit = 0,
-    [int]$StartIndex = 0,
-    [int]$ChunkSize = 0,
-    [switch]$Resume,
-    [switch]$OneExample,
+    [Alias('Limit')]
+    [int]$ItemsToEvaluate = 0,
+    [Alias('StartIndex')]
+    [int]$StartItemIndex = 0,
+    [Alias('ChunkSize')]
+    [int]$ItemsPerSave = 0,
+    [Alias('Resume')]
+    [switch]$ResumeFromSamples,
+    [Alias('OneExample')]
+    [switch]$SaveEveryItem,
     [int]$MaxGenToks = 512,
     [switch]$SmokeTest
 )
@@ -33,6 +38,20 @@ $availableModels = @(
     'gemma4:e4b',
     'ministral-3:3b',
     'ministral-3:8b'
+)
+$availableTasks = @(
+    'gsm8k',
+    'mmlu_global_facts_generative',
+    'arc_challenge_chat',
+    'humaneval_instruct',
+    'mbpp_instruct',
+    'ifeval',
+    'truthfulqa_gen',
+    'bbq_generate',
+    'drop',
+    'jsonschema_bench_easy',
+    'wmt14-en-fr',
+    'scrolls_govreport'
 )
 
 $resolvedModels = foreach ($modelSelector in $Models) {
@@ -63,34 +82,49 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     throw 'The ollama command is not available on PATH.'
 }
 
-if ($OneExample) {
-    if ($Limit -gt 0 -or $StartIndex -gt 0 -or ($ChunkSize -gt 0 -and $ChunkSize -ne 1)) {
-        throw 'OneExample cannot be combined with Limit, StartIndex, or a ChunkSize other than 1.'
+if ($SaveEveryItem) {
+    if ($ItemsToEvaluate -gt 0 -or $StartItemIndex -gt 0 -or ($ItemsPerSave -gt 0 -and $ItemsPerSave -ne 1)) {
+        throw 'SaveEveryItem cannot be combined with ItemsToEvaluate, StartItemIndex, or ItemsPerSave other than 1.'
     }
 
-    $Resume = $true
-    $ChunkSize = 1
+    $ResumeFromSamples = $true
+    $ItemsPerSave = 1
 }
 
-if ($Limit -lt 0 -or $StartIndex -lt 0 -or $ChunkSize -lt 0) {
-    throw 'Limit, StartIndex, and ChunkSize must be zero or greater.'
+if ($ItemsToEvaluate -lt 0 -or $StartItemIndex -lt 0 -or $ItemsPerSave -lt 0) {
+    throw 'ItemsToEvaluate, StartItemIndex, and ItemsPerSave must be zero or greater.'
 }
 
-if ($Limit -gt 0 -and ($StartIndex -gt 0 -or $ChunkSize -gt 0 -or $Resume)) {
-    throw 'Use either Limit or chunk/resume mode, not both.'
+if ($ItemsToEvaluate -gt 0 -and ($StartItemIndex -gt 0 -or $ItemsPerSave -gt 0 -or $ResumeFromSamples)) {
+    throw 'Use either ItemsToEvaluate or save/resume mode, not both.'
 }
 
-if ($Resume -and $StartIndex -gt 0) {
-    throw 'Resume determines StartIndex automatically; omit StartIndex when using Resume.'
+if ($ResumeFromSamples -and $StartItemIndex -gt 0) {
+    throw 'ResumeFromSamples determines StartItemIndex automatically; omit StartItemIndex when using ResumeFromSamples.'
 }
 
-$taskNames = @($Tasks -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$taskNames = foreach ($taskSelector in ($Tasks -split ',')) {
+    $selectorText = $taskSelector.Trim()
+    $selectorNumber = 0
+    if ([int]::TryParse($selectorText, [ref]$selectorNumber)) {
+        if ($selectorNumber -lt 1 -or $selectorNumber -gt $availableTasks.Count) {
+            throw "Task number $selectorNumber is invalid. Choose a number from 1 to $($availableTasks.Count)."
+        }
+
+        $availableTasks[$selectorNumber - 1]
+    }
+    elseif ($selectorText) {
+        $selectorText
+    }
+}
+$taskNames = @($taskNames)
 if ($taskNames.Count -eq 0) {
     throw 'Tasks must contain at least one task name.'
 }
+$Tasks = $taskNames -join ','
 
-if (($Resume -or $ChunkSize -gt 0 -or $StartIndex -gt 0) -and $taskNames.Count -ne 1) {
-    throw 'Chunk and resume mode currently require exactly one task in -Tasks.'
+if (($ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIndex -gt 0) -and $taskNames.Count -ne 1) {
+    throw 'Save and resume mode currently require exactly one task in -Tasks.'
 }
 
 function Get-CompletedSampleIds {
@@ -138,12 +172,12 @@ catch {
 New-Item -ItemType Directory -Path $resultsRoot -Force | Out-Null
 $env:OPENAI_API_KEY = 'ollama'
 
-if ($SmokeTest -and $Limit -eq 0) {
-    $Limit = 2
+if ($SmokeTest -and $ItemsToEvaluate -eq 0) {
+    $ItemsToEvaluate = 2
 }
 
-if ($SmokeTest -and ($Resume -or $ChunkSize -gt 0 -or $StartIndex -gt 0)) {
-    throw 'SmokeTest cannot be combined with chunk or resume mode.'
+if ($SmokeTest -and ($ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIndex -gt 0)) {
+    throw 'SmokeTest cannot be combined with save or resume mode.'
 }
 
 Push-Location $HarnessPath
@@ -153,14 +187,14 @@ try {
         $outputPath = Join-Path $resultsRoot $slug
         $modelArgs = "model=$model,base_url=http://localhost:11434/v1/chat/completions,tokenized_requests=False,num_concurrent=1,max_retries=3,timeout=120"
 
-        $chunkMode = $Resume -or $ChunkSize -gt 0 -or $StartIndex -gt 0
-        $effectiveStartIndex = $StartIndex
-        $effectiveChunkSize = $ChunkSize
+        $chunkMode = $ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIndex -gt 0
+        $effectiveStartIndex = $StartItemIndex
+        $effectiveChunkSize = $ItemsPerSave
         if ($chunkMode -and $effectiveChunkSize -eq 0) {
             $effectiveChunkSize = 5
         }
 
-        if ($Resume) {
+        if ($ResumeFromSamples) {
             $completedIds = Get-CompletedSampleIds -OutputPath $outputPath -TaskName $taskNames[0]
             $completedSet = [System.Collections.Generic.HashSet[int]]::new()
             foreach ($completedId in $completedIds) {
@@ -199,9 +233,9 @@ try {
             $arguments += @('--samples', $sampleSpecForNative)
             Write-Host "Evaluating $model on $Tasks, items $effectiveStartIndex-$($effectiveStartIndex + $effectiveChunkSize - 1)"
         }
-        elseif ($Limit -gt 0) {
-            $arguments += @('--limit', $Limit.ToString())
-            Write-Host "Evaluating $model on $Tasks, first $Limit items"
+        elseif ($ItemsToEvaluate -gt 0) {
+            $arguments += @('--limit', $ItemsToEvaluate.ToString())
+            Write-Host "Evaluating $model on $Tasks, first $ItemsToEvaluate items"
         }
         else {
             Write-Host "Evaluating $model on $Tasks"
