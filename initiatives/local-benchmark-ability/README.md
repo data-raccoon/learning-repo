@@ -50,12 +50,13 @@ The default task order is:
 11. `wmt14-en-fr`
 12. `scrolls_govreport`
 
-The continuous wrapper accepts multiple tasks and switches to the next task
-after each completed save. With multiple tasks, `-MaxItemsPerTaskPerModel` is the target
-number of items per task per model. Use `-RunUntilStopped` with
-`-AdditionalItemsPerTaskPerModel` to continue until Ctrl+C or until a task is exhausted; an
-exhausted or failed task is skipped for that model and the remaining tasks
-continue.
+The continuous wrapper accepts multiple tasks and continuously advances the
+least-complete model/task cells. It chooses a model using the lowest task
+frontier, breaks ties using the model's average completed count, and then
+chooses that model's least-complete task. `-MinimumSavesPerModelTurn` keeps the
+selected model active for at least that many successful saves before another
+model is considered. An exhausted or failed task is skipped for that model and
+the remaining tasks continue.
 
 Models can be selected by their 1-based number from the default list, or by name:
 
@@ -64,7 +65,7 @@ Models can be selected by their 1-based number from the default list, or by name
 & .\benchmark-ollama.ps1 -Models 1 -ItemsToEvaluate 10
 
 # granite4.2:8b and gemma4:12b
-& .\benchmark-ollama-continuous.ps1 -Models 1,3 -Tasks 'gsm8k' -ItemsPerSave 5
+& .\benchmark-ollama-continuous.ps1 -Models 1,3 -Tasks 'gsm8k' -ItemsPerSave 5 -MinimumSavesPerModelTurn 3
 
 # tasks 1, 6, and 12
 & .\benchmark-ollama.ps1 -Models 1 -Tasks '1,6,12' -ItemsToEvaluate 10
@@ -110,49 +111,24 @@ To keep invoking the resumable runner continuously, use the outer wrapper and st
 & .\benchmark-ollama-continuous.ps1 -Models 'granite4.2:8b' -Tasks 'gsm8k'
 ```
 
-Without `-AdditionalItemsPerTaskPerModel`, the wrapper completes all `MaxItemsPerTaskPerModel` for the
-first model across all selected tasks before switching to the next model,
-using existing sample logs to resume. With `-AdditionalItemsPerTaskPerModel`, it cycles through
-the model list repeatedly. Single-task GSM8K defaults to 1,319 items; specify
-`-MaxItemsPerTaskPerModel` for other tasks or task sets. `-ItemsPerSave` controls how many
-items each child invocation evaluates and saves, and defaults to 1:
+The wrapper has no per-task maximum: it runs until interrupted or until every
+model/task cell is exhausted. It resumes from existing sample logs, using the
+unique completed `doc_id` count as progress. `-ItemsPerSave` controls how many
+items each child invocation evaluates and saves, and defaults to 1. Set
+`-MinimumSavesPerModelTurn` to allow model reuse between process invocations:
 
 ```powershell
-& .\benchmark-ollama-continuous.ps1 -Models 'granite4.2:8b' -Tasks 'gsm8k' -ItemsPerSave 5
+& .\benchmark-ollama-continuous.ps1 -Models 1,2,3,4,5,6 -Tasks '1,6,12' -ItemsPerSave 5 -MinimumSavesPerModelTurn 3
 ```
 
-For a cross-type continuous run using the default task suite, provide an
-explicit per-task target:
+The minimum is a lower bound on successful saves, not a maximum. Once the
+minimum has been reached, the next model turn is selected from the globally
+least-advanced model/task cells. Within a model turn, the least-complete task
+is selected after every save, so already advanced tasks are skipped.
 
-```powershell
-& .\benchmark-ollama-continuous.ps1 -Models 'granite4.2:8b' -MaxItemsPerTaskPerModel 25 -ItemsPerSave 5
-```
-
-To reach 50 items per task, then continue in five-item saves indefinitely:
-
-```powershell
-& .\benchmark-ollama-continuous.ps1 -Models 'ministral-3:3b' -InitialTargetItemsPerTaskPerModel 50 -AdditionalItemsPerTaskPerModel 5 -ItemsPerSave 5 -RunUntilStopped
-```
-
-Advance each model by a fixed number of additional items per task before switching to the next model with `-AdditionalItemsPerTaskPerModel`:
-
-```powershell
-& .\benchmark-ollama-continuous.ps1 -Models 1,2,3,4,5,6 -Tasks 'gsm8k' -ItemsPerSave 5 -AdditionalItemsPerTaskPerModel 25
-```
-
-This saves after each five-item save. With `-AdditionalItemsPerTaskPerModel`, the wrapper advances each model by up to that many items per task, returns to the first model after every model has run once, and continues cycling until all models reach `MaxItemsPerTaskPerModel`. A model currently at item 7 processes items 7–31 with `-AdditionalItemsPerTaskPerModel 25`, while a model with no prior samples processes items 0–24.
-
-Use `-InitialTargetItemsPerTaskPerModel` for the original absolute-target behavior:
-
-```powershell
-& .\benchmark-ollama-continuous.ps1 -Models 1,2,3,4,5,6 -Tasks 'gsm8k' -ItemsPerSave 5 -InitialTargetItemsPerTaskPerModel 25
-```
-
-This processes each model through item 24 and then stops. The options can be combined: the wrapper first reaches `-InitialTargetItemsPerTaskPerModel`, then continues cycling with `-AdditionalItemsPerTaskPerModel`. For example, `-InitialTargetItemsPerTaskPerModel 25 -AdditionalItemsPerTaskPerModel 10` processes each model through item 24 on its first pass, then continues in 10-item advances until `MaxItemsPerTaskPerModel`.
-
-Set `-AdditionalItemsPerTaskPerModel 0` and `-InitialTargetItemsPerTaskPerModel 0` (both defaults) to process the full `MaxItemsPerTaskPerModel` for every model in one sequential pass.
-
-Optional `-DelayBetweenChunksSeconds` pauses between saves; `-MaxChunks` provides a finite test limit. The continuous wrapper currently stops on an evaluation error rather than silently retrying it.
+`-DelayBetweenChunksSeconds` optionally pauses between saves. A child
+evaluation failure marks that model/task cell exhausted and the scheduler
+continues with the remaining cells.
 
 Resume mode uses the logged `doc_id` values, continues from the first missing item rather than skipping gaps, and writes each run's timestamped results alongside earlier runs. Save/resume mode currently supports one task at a time. The per-save accuracy values are not a full-benchmark score until the samples are combined.
 
@@ -166,13 +142,9 @@ the clearer names below:
 | `Limit` | `ItemsToEvaluate` |
 | `StartIndex` | `StartItemIndex` |
 | `ChunkSize` | `ItemsPerSave` |
+| `SavesPerModelTurn` | `MinimumSavesPerModelTurn` |
 | `Resume` | `ResumeFromSamples` |
 | `OneExample` | `SaveEveryItem` |
-| `TotalItems` | `MaxItemsPerTaskPerModel` |
-| `ItemsPerModel` | `AdditionalItemsPerTaskPerModel` |
-| `TargetItemsPerModel` | `InitialTargetItemsPerTaskPerModel` |
 | `DelaySeconds` | `DelayBetweenChunksSeconds` |
-| `MaxIterations` | `MaxChunks` |
-| `ContinueIndefinitely` | `RunUntilStopped` |
 
 The runner uses the installed editable checkout at `C:\git\lm-evaluation-harness` and the shared Python environment at `$env:USERPROFILE\.venvs\all\Scripts\python.exe` by default. Override either with `-HarnessPath` or `-PythonExe`.

@@ -12,21 +12,13 @@ param(
     ),
     # Keep this aligned with the main runner's default cross-type suite.
     [string]$Tasks = 'gsm8k,mmlu_global_facts_generative,arc_challenge_chat,humaneval_instruct,mbpp_instruct,ifeval,truthfulqa_gen,bbq_generate,drop,jsonschema_bench_easy,wmt14-en-fr,scrolls_govreport',
-    [Alias('TotalItems')]
-    [int]$MaxItemsPerTaskPerModel = 0,
     [Alias('ChunkSize')]
     [int]$ItemsPerSave = 1,
-    [Alias('ItemsPerModel')]
-    [int]$AdditionalItemsPerTaskPerModel = 0,
-    [Alias('TargetItemsPerModel')]
-    [int]$InitialTargetItemsPerTaskPerModel = 0,
+    [Alias('SavesPerModelTurn')]
+    [int]$MinimumSavesPerModelTurn = 1,
     [int]$MaxGenToks = 512,
     [Alias('DelaySeconds')]
-    [int]$DelayBetweenChunksSeconds = 0,
-    [Alias('MaxIterations')]
-    [int]$MaxChunks = 0,
-    [Alias('ContinueIndefinitely')]
-    [switch]$RunUntilStopped
+    [int]$DelayBetweenChunksSeconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,17 +65,12 @@ $resolvedModels = foreach ($modelSelector in $Models) {
     }
 }
 $Models = @($resolvedModels)
-
-if ($ItemsPerSave -lt 1 -or $AdditionalItemsPerTaskPerModel -lt 0 -or $InitialTargetItemsPerTaskPerModel -lt 0 -or $DelayBetweenChunksSeconds -lt 0 -or $MaxChunks -lt 0) {
-    throw 'ItemsPerSave must be at least 1; AdditionalItemsPerTaskPerModel, InitialTargetItemsPerTaskPerModel, DelayBetweenChunksSeconds, and MaxChunks must be zero or greater.'
+if ($Models.Count -eq 0) {
+    throw 'Models must contain at least one model name or number.'
 }
 
-if ($RunUntilStopped -and $AdditionalItemsPerTaskPerModel -eq 0) {
-    throw 'RunUntilStopped requires AdditionalItemsPerTaskPerModel greater than zero.'
-}
-
-if ($RunUntilStopped -and $MaxItemsPerTaskPerModel -gt 0) {
-    throw 'RunUntilStopped cannot be combined with MaxItemsPerTaskPerModel; omit MaxItemsPerTaskPerModel to run until Ctrl+C or task exhaustion.'
+if ($ItemsPerSave -lt 1 -or $MinimumSavesPerModelTurn -lt 1 -or $DelayBetweenChunksSeconds -lt 0) {
+    throw 'ItemsPerSave and MinimumSavesPerModelTurn must be at least 1; DelayBetweenChunksSeconds must be zero or greater.'
 }
 
 $taskNames = foreach ($taskSelector in ($Tasks -split ',')) {
@@ -105,19 +92,6 @@ if ($taskNames.Count -eq 0) {
     throw 'Tasks must contain at least one task name.'
 }
 $Tasks = $taskNames -join ','
-
-if ($MaxItemsPerTaskPerModel -lt 0) {
-    throw 'MaxItemsPerTaskPerModel must be zero or greater.'
-}
-
-if (-not $RunUntilStopped -and $MaxItemsPerTaskPerModel -eq 0) {
-    if ($taskNames.Count -eq 1 -and $taskNames[0] -eq 'gsm8k') {
-        $MaxItemsPerTaskPerModel = 1319
-    }
-    else {
-        throw 'Specify -MaxItemsPerTaskPerModel when using multiple tasks; it is the per-task target per model.'
-    }
-}
 
 $resolvedRunnerPath = (Resolve-Path -LiteralPath $RunnerPath).Path
 $resultsRoot = Join-Path (Split-Path -Parent $resolvedRunnerPath) 'results'
@@ -165,28 +139,10 @@ $runnerParameters = @{
 }
 
 $invocations = 0
-$stopRequested = $false
 $taskLabel = $taskNames -join ', '
-$itemLimitDescription = if ($InitialTargetItemsPerTaskPerModel -gt 0 -and $AdditionalItemsPerTaskPerModel -gt 0) {
-    "through target $InitialTargetItemsPerTaskPerModel, then continuously by up to $AdditionalItemsPerTaskPerModel additional items per task per model"
-}
-elseif ($InitialTargetItemsPerTaskPerModel -gt 0) {
-    "through target $InitialTargetItemsPerTaskPerModel total items per task per model"
-}
-elseif ($AdditionalItemsPerTaskPerModel -gt 0) {
-    if ($RunUntilStopped) {
-        "continuously by up to $AdditionalItemsPerTaskPerModel additional items per task per model until Ctrl+C or task exhaustion"
-    }
-    else {
-        "continuously by up to $AdditionalItemsPerTaskPerModel additional items per task per model"
-    }
-}
-else {
-    "all $MaxItemsPerTaskPerModel items per task per model"
-}
-Write-Host "Continuous mode started for tasks [$taskLabel] with ItemsPerSave=$ItemsPerSave and $itemLimitDescription. Tasks switch after each completed save. Press Ctrl+C to stop after the current child invocation."
+Write-Host "Continuous mode started for tasks [$taskLabel] with ItemsPerSave=$ItemsPerSave and MinimumSavesPerModelTurn=$MinimumSavesPerModelTurn. The scheduler stays with each selected model for at least the configured number of successful saves. Press Ctrl+C to stop after the current child invocation."
 
-$modelStates = foreach ($model in $Models) {
+$modelStates = @(foreach ($model in $Models) {
     $slug = $model -replace '[:/]', '-'
     $outputPath = Join-Path $resultsRoot $slug
     $taskStates = @{}
@@ -216,140 +172,145 @@ $modelStates = foreach ($model in $Models) {
         TaskStates = $taskStates
         TaskCursor = 0
     }
-}
+})
 
-$continuousMode = $AdditionalItemsPerTaskPerModel -gt 0
-$moreWork = $true
-while ($moreWork -and -not $stopRequested) {
-    $moreWork = $false
+function Select-ModelForTurn {
+    param(
+        [Parameter(Mandatory = $true)]
+        [object[]]$States,
+        [Parameter(Mandatory = $true)]
+        [int]$StartIndex
+    )
 
-    foreach ($modelState in $modelStates) {
-        # Freeze each task's target for this model pass. This lets the wrapper
-        # round-robin between tasks after every chunk without extending the
-        # current pass when a chunk completes.
-        $passTargets = @{}
+    $bestState = $null
+    $bestMinimumDone = [double]::PositiveInfinity
+    $bestAverageDone = [double]::PositiveInfinity
+
+    for ($offset = 0; $offset -lt $States.Count; $offset++) {
+        $modelIndex = ($StartIndex + $offset) % $States.Count
+        $modelState = $States[$modelIndex]
+        $activeDoneCounts = @()
+
         foreach ($taskName in $taskNames) {
             $taskState = $modelState.TaskStates[$taskName]
-            $nextIndex = $taskState.NextIndex
-
-            if ($InitialTargetItemsPerTaskPerModel -gt 0 -and $AdditionalItemsPerTaskPerModel -eq 0) {
-                $taskTarget = [Math]::Min($InitialTargetItemsPerTaskPerModel, $MaxItemsPerTaskPerModel)
-            }
-            elseif ($AdditionalItemsPerTaskPerModel -gt 0) {
-                if ($InitialTargetItemsPerTaskPerModel -gt 0 -and $nextIndex -lt $InitialTargetItemsPerTaskPerModel) {
-                    if ($RunUntilStopped) {
-                        $taskTarget = $InitialTargetItemsPerTaskPerModel
-                    }
-                    else {
-                        $taskTarget = [Math]::Min($InitialTargetItemsPerTaskPerModel, $MaxItemsPerTaskPerModel)
-                    }
-                }
-                else {
-                    if ($RunUntilStopped) {
-                        $taskTarget = $nextIndex + $AdditionalItemsPerTaskPerModel
-                    }
-                    else {
-                        $taskTarget = [Math]::Min($nextIndex + $AdditionalItemsPerTaskPerModel, $MaxItemsPerTaskPerModel)
-                    }
-                }
-            }
-            else {
-                $taskTarget = $MaxItemsPerTaskPerModel
-            }
-
-            $passTargets[$taskName] = $taskTarget
-        }
-
-        while (-not $stopRequested) {
-            $selectedTaskState = $null
-            $selectedTaskIndex = -1
-
-            for ($offset = 0; $offset -lt $taskNames.Count; $offset++) {
-                $taskIndex = ($modelState.TaskCursor + $offset) % $taskNames.Count
-                $candidateTask = $taskNames[$taskIndex]
-                $candidateState = $modelState.TaskStates[$candidateTask]
-                if (-not $candidateState.Exhausted -and $candidateState.NextIndex -lt $passTargets[$candidateTask]) {
-                    $selectedTaskState = $candidateState
-                    $selectedTaskIndex = $taskIndex
-                    break
-                }
-            }
-
-            if ($null -eq $selectedTaskState) {
-                break
-            }
-
-            $moreWork = $true
-            $taskName = $selectedTaskState.TaskName
-            $nextIndex = $selectedTaskState.NextIndex
-            $taskTarget = $passTargets[$taskName]
-            $modelState.TaskCursor = ($selectedTaskIndex + 1) % $taskNames.Count
-
-            if ($MaxChunks -gt 0 -and $invocations -ge $MaxChunks) {
-                $stopRequested = $true
-                break
-            }
-
-            $invocations++
-            $currentChunkSize = [Math]::Min($ItemsPerSave, $taskTarget - $nextIndex)
-            $runnerParameters['ItemsPerSave'] = $currentChunkSize
-            $runnerParameters['Tasks'] = $taskName
-            Write-Host "Starting invocation $invocations for $($modelState.Model) on $taskName (items $nextIndex-$($nextIndex + $currentChunkSize - 1))"
-            $runnerParameters['Models'] = @($modelState.Model)
-
-            & $resolvedRunnerPath @runnerParameters
-            if (-not $?) {
-                if ($RunUntilStopped) {
-                    Write-Warning "Chunk invocation $invocations failed for $($modelState.Model) on task '$taskName'; marking this task exhausted for this model and continuing."
-                    $selectedTaskState.Exhausted = $true
-                    continue
-                }
-                throw "Chunk invocation $invocations failed for $($modelState.Model) on task '$taskName'."
-            }
-
-            for ($itemIndex = $nextIndex; $itemIndex -lt ($nextIndex + $currentChunkSize); $itemIndex++) {
-                $selectedTaskState.CompletedSet.Add($itemIndex) | Out-Null
-            }
-            while ($selectedTaskState.CompletedSet.Contains($nextIndex)) {
-                $nextIndex++
-            }
-            $selectedTaskState.NextIndex = $nextIndex
-
-            if ($DelayBetweenChunksSeconds -gt 0 -and $nextIndex -lt $taskTarget) {
-                Start-Sleep -Seconds $DelayBetweenChunksSeconds
+            if (-not $taskState.Exhausted) {
+                $activeDoneCounts += [double]$taskState.CompletedSet.Count
             }
         }
 
-        if ($stopRequested) {
-            break
+        if ($activeDoneCounts.Count -eq 0) {
+            continue
+        }
+
+        $minimumDone = ($activeDoneCounts | Measure-Object -Minimum).Minimum
+        $averageDone = ($activeDoneCounts | Measure-Object -Average).Average
+        $isBetter = $minimumDone -lt $bestMinimumDone -or (
+            $minimumDone -eq $bestMinimumDone -and $averageDone -lt $bestAverageDone
+        )
+
+        if ($isBetter) {
+            $bestState = $modelState
+            $bestMinimumDone = $minimumDone
+            $bestAverageDone = $averageDone
         }
     }
 
-    if ($stopRequested -or -not $continuousMode) {
-        break
-    }
-
-    if ($RunUntilStopped) {
-        $moreWork = @($modelStates | ForEach-Object {
-            @($_.TaskStates.Values | Where-Object { -not $_.Exhausted })
-        }).Count -gt 0
-    }
-    else {
-        $moreWork = $false
-        foreach ($modelState in $modelStates) {
-            foreach ($taskName in $taskNames) {
-                if ($modelState.TaskStates[$taskName].NextIndex -lt $MaxItemsPerTaskPerModel) {
-                    $moreWork = $true
-                    break
-                }
-            }
-            if ($moreWork) {
-                break
-            }
-        }
-    }
+    return $bestState
 }
 
-if ($stopRequested) {
-    Write-Host "Reached MaxChunks=$MaxChunks."
+function Select-TaskForModel {
+    param(
+        [Parameter(Mandatory = $true)]
+        [object]$ModelState
+    )
+
+    $selectedTaskState = $null
+    $selectedTaskIndex = -1
+    $lowestDone = [int]::MaxValue
+
+    for ($offset = 0; $offset -lt $taskNames.Count; $offset++) {
+        $taskIndex = ($ModelState.TaskCursor + $offset) % $taskNames.Count
+        $taskState = $ModelState.TaskStates[$taskNames[$taskIndex]]
+        if ($taskState.Exhausted) {
+            continue
+        }
+
+        $done = $taskState.CompletedSet.Count
+        if ($done -lt $lowestDone) {
+            $selectedTaskState = $taskState
+            $selectedTaskIndex = $taskIndex
+            $lowestDone = $done
+        }
+    }
+
+    if ($selectedTaskIndex -ge 0) {
+        $ModelState.TaskCursor = ($selectedTaskIndex + 1) % $taskNames.Count
+    }
+
+    return $selectedTaskState
+}
+
+$modelCursor = 0
+$currentModelState = $null
+$successfulSavesForCurrentModel = 0
+
+while ($true) {
+    if ($null -eq $currentModelState -or $successfulSavesForCurrentModel -ge $MinimumSavesPerModelTurn) {
+        $currentModelState = Select-ModelForTurn -States $modelStates -StartIndex $modelCursor
+        $successfulSavesForCurrentModel = 0
+
+        if ($null -eq $currentModelState) {
+            Write-Host 'All model/task cells are exhausted.'
+            break
+        }
+
+        $selectedModelIndex = [Array]::IndexOf($modelStates, $currentModelState)
+        $modelCursor = ($selectedModelIndex + 1) % $modelStates.Count
+        Write-Host "Starting model turn for $($currentModelState.Model). Minimum successful saves: $MinimumSavesPerModelTurn."
+    }
+
+    $selectedTaskState = Select-TaskForModel -ModelState $currentModelState
+    if ($null -eq $selectedTaskState) {
+        $currentModelState = $null
+        continue
+    }
+
+    $taskName = $selectedTaskState.TaskName
+    $nextIndex = $selectedTaskState.NextIndex
+    $runnerParameters['ItemsPerSave'] = $ItemsPerSave
+    $runnerParameters['Tasks'] = $taskName
+    $runnerParameters['Models'] = @($currentModelState.Model)
+    $invocations++
+
+    Write-Host "Starting invocation $invocations for $($currentModelState.Model) on $taskName (items $nextIndex-$($nextIndex + $ItemsPerSave - 1))"
+    & $resolvedRunnerPath @runnerParameters
+    if (-not $?) {
+        Write-Warning "Invocation $invocations failed for $($currentModelState.Model) on task '$taskName'; marking this task exhausted and continuing."
+        $selectedTaskState.Exhausted = $true
+        continue
+    }
+
+    $refreshedIds = Get-CompletedSampleIds -OutputPath $currentModelState.OutputPath -TaskName $taskName
+    $previousDone = $selectedTaskState.CompletedSet.Count
+    $selectedTaskState.CompletedSet.Clear()
+    foreach ($completedId in $refreshedIds) {
+        $selectedTaskState.CompletedSet.Add($completedId) | Out-Null
+    }
+
+    $nextIndex = 0
+    while ($selectedTaskState.CompletedSet.Contains($nextIndex)) {
+        $nextIndex++
+    }
+    $selectedTaskState.NextIndex = $nextIndex
+
+    if ($selectedTaskState.CompletedSet.Count -le $previousDone) {
+        Write-Warning "Invocation $invocations produced no new samples for $($currentModelState.Model) on task '$taskName'; marking this task exhausted."
+        $selectedTaskState.Exhausted = $true
+        continue
+    }
+
+    $successfulSavesForCurrentModel++
+    if ($DelayBetweenChunksSeconds -gt 0) {
+        Start-Sleep -Seconds $DelayBetweenChunksSeconds
+    }
 }
