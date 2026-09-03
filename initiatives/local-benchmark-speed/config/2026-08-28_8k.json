@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "endpoint": "http://127.0.0.1:11434",
+  "keep_alive": "30m",
+  "system_prompt": "You are a concise assistant. Follow the user's instructions exactly. Do not use tools. Return only the requested answer.",
+  "options": {
+    "temperature": 0,
+    "num_ctx": 8192
+  },
+  "models": [
+    "ornith-1.5:9b",
+    "gemma4:12b",
+    "gemma4:e4b",
+    "ministral-3:3b",
+    "ministral-3:8b",
+    "granite4.2:8b"
+  ],
+  "warmup_prompt": "Reply with exactly: ready",
+  "scenarios": [
+    {
+      "id": "8k-input-512-output",
+      "description": "8k input tokens, 512 output tokens",
+      "num_predict": 512,
+      "samples": 1,
+      "context": {
+        "prefix": "Analyze the following technical documentation and provide a detailed summary.\n\n",
+        "unit": "A language model is a statistical model that assigns probabilities to sequences of tokens, typically words or subwords. The core idea is to predict the next token in a sequence given the previous tokens. This is achieved through a neural network architecture, most commonly a transformer, which processes input sequences in parallel and captures long-range dependencies.\n\nThe training process involves two main phases: pre-training and fine-tuning. During pre-training, the model learns general language patterns from a large corpus of text data. This phase uses self-supervised learning, where the model predicts masked or next tokens in the input. Fine-tuning adapts the pre-trained model to specific tasks or domains using supervised learning on labeled datasets.\n\nKey components of a language model include the token embedding layer, which converts tokens into dense vector representations, and the attention mechanism, which allows the model to focus on relevant parts of the input when generating each token. The feed-forward layers further process these representations to produce the final output distribution over the vocabulary.\n\nEvaluation of language models typically involves metrics such as perplexity, which measures how well the model predicts a sample of text, and various task-specific benchmarks for downstream applications like question answering or text generation. Recent advancements have focused on scaling models to larger sizes, improving training efficiency, and developing better optimization techniques.\n\n",
+        "repeat": 16,
+        "suffix": "\n\nIn 512 tokens, provide a comprehensive summary of the above text, covering all key aspects mentioned."
+      }
+    }
+  ]
+}

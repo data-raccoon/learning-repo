@@ -1,0 +1,6 @@
+# Generated local benchmark outputs and caches.
+/results/
+/outputs/
+__pycache__/
+*.py[cod]
+report.md
