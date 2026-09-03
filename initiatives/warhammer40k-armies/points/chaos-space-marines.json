@@ -1,0 +1,291 @@
+﻿{
+    "schema":  "warhammer40k-unit-costs.v2",
+    "faction":  "Chaos Space Marines",
+    "legacy":  false,
+    "source":  "Public points from saved 40k.app datasheets",
+    "source_schema":  "warhammer40k-unit-costs.v2",
+    "unit_count":  16,
+    "tier_semantics":  {
+                           "unit_from":  "1-based ordinal of this datasheet within the same faction and army",
+                           "unit_to":  "inclusive upper bound; null means no upper bound",
+                           "models":  "total models in the unit, including a unit leader such as a Bloodhunter"
+                       },
+    "units":  [
+                  {
+                      "name":  "Chaos Lord",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  90
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Chaos Lord â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Chaos Terminator Squad",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  175,
+                                                       "10":  350
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Chaos Terminator Squad – Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Chaos Lord in Terminator Armour",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  85
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Chaos Lord in Terminator Armour â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Chaos Lord with Jump Pack",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  80
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Chaos Lord with Jump Pack â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Chosen",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  135,
+                                                       "10":  270
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  145,
+                                                       "10":  280
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Chosen â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Cultist Mob",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  50,
+                                                       "20":  90
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Cultist Mob â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Dark Apostle",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  65
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Dark Apostle â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Dark Commune",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  90
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  100
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Dark Commune â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Havocs",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  125
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  135
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Havocs â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Possessed",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  120,
+                                                       "10":  250
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  130,
+                                                       "10":  260
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Possessed â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Raptors",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  110,
+                                                       "10":  210
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  120,
+                                                       "10":  220
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Raptors â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Sorcerer",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Sorcerer â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Sorcerer in Terminator Armour",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  80
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Sorcerer in Terminator Armour â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Traitor Enforcer",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "2":  70
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Traitor Enforcer â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Traitor Guardsmen Squad",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  70
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Traitor Guardsmen Squad â€“ Chaos Space Marines _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Warp Talons",
+                      "faction":  "Chaos Space Marines",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "5":  125,
+                                                       "10":  280
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  135,
+                                                       "10":  290
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Warp Talons â€“ Chaos Space Marines _ 40k.app.html"
+                  }
+              ]
+}

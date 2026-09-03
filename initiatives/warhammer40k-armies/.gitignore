@@ -1,0 +1,11 @@
+# Local copies and extracts of protected game rules and unit profiles.
+# Public points, collection data, army compositions, and tooling remain tracked.
+/source-datasheets/*
+!/source-datasheets/.gitkeep
+/source-detachments/*
+!/source-detachments/.gitkeep
+/source-rules/*
+!/source-rules/.gitkeep
+/detachments/*.html
+/army-compositions/*.html
+/__pycache__/

@@ -1,0 +1,839 @@
+﻿{
+    "schema":  "warhammer40k-unit-costs.v2",
+    "faction":  "Chaos Daemons",
+    "legacy":  false,
+    "source":  "Public points from saved 40k.app datasheets",
+    "source_schema":  "warhammer40k-unit-costs.v2",
+    "unit_count":  53,
+    "tier_semantics":  {
+                           "unit_from":  "1-based ordinal of this datasheet within the same faction and army",
+                           "unit_to":  "inclusive upper bound; null means no upper bound",
+                           "models":  "total models in the unit, including a unit leader such as a Bloodhunter"
+                       },
+    "units":  [
+                  {
+                      "name":  "Beasts of Nurgle",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  80,
+                                                       "2":  150
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Beasts of Nurgle â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Be\u2019lakor",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  390
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Be\u2019lakor \u2013 Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Bloodcrushers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "3":  95,
+                                                       "6":  200
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  135,
+                                                       "6":  240
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Bloodcrushers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Bloodletters",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  110
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Bloodletters â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Bloodmaster",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  65
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Bloodmaster â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Bloodthirster",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  320
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  335
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Bloodthirster â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Blue Horrors",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  125
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Blue Horrors â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Burning Chariot",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  115
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Burning Chariot â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Changecaster",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Changecaster â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Contorted Epitome",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  115
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  125
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Contorted Epitome â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Daemon Prince of Chaos",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  165
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Daemon Prince of Chaos â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Daemon Prince of Chaos with Wings",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  190
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Daemon Prince of Chaos with Wings â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Daemonettes",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  100
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Daemonettes â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Epidemius",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  80
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Epidemius â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Exalted Flamer",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  65
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Exalted Flamer â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Fateskimmer",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  95
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Fateskimmer â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Feculent Gnarlmaw",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  100
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Feculent Gnarlmaw â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Fiends",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "3":  90,
+                                                       "6":  190
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  105,
+                                                       "6":  205
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Fiends â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Flamers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  65,
+                                                       "6":  130
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Flamers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Flesh Hounds",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  75,
+                                                       "10":  150
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Flesh Hounds â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Fluxmaster",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  70
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Fluxmaster â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Great Unclean One",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  265
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  280
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Great Unclean One â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Hellflayers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  80,
+                                                       "2":  160
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Hellflayers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Horticulous Slimux",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  120
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Horticulous Slimux â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Infernal Enrapturess",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Infernal Enrapturess â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Kairos Fateweaver",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  305
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Kairos Fateweaver â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Karanak",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  70
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Karanak â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Keeper of Secrets",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  265
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  280
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Keeper of Secrets â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Lord of Change",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  320
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  340
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Lord of Change â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Nurglings",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  45,
+                                                       "6":  90
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Nurglings â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Pink Horrors",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  150
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Pink Horrors â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Plague Drones",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  110,
+                                                       "6":  220
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Plague Drones â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Plaguebearers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "10":  115
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Plaguebearers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Poxbringer",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  70
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Poxbringer â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Rendmaster on Blood Throne",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  160
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  180
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Rendmaster on Blood Throne â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Rotigus",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  280
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Rotigus â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Screamers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  80,
+                                                       "6":  160
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Screamers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Seekers",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  85,
+                                                       "10":  155
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Seekers â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Shalaxi Helbane",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  315
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Shalaxi Helbane â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Skarbrand",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  315
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Skarbrand â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Skull Altar",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  105
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Skull Altar â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Skull Cannon",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  100
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Skull Cannon â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Skullmaster",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  85
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Skullmaster â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Skulltaker",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  85
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Skulltaker â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Sloppity Bilepiper",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  55
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Sloppity Bilepiper â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Soul Grinder",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  2,
+                                        "models":  {
+                                                       "1":  180
+                                                   }
+                                    },
+                                    {
+                                        "unit_from":  3,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  195
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Soul Grinder â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Spoilpox Scrivener",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Spoilpox Scrivener â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Syll\u2019Esske",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  120
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Syll\u2019Esske \u2013 Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "The Blue Scribes",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  75
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/The Blue Scribes â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "The Changeling",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  105
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/The Changeling â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "The Masque of Slaanesh",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  95
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/The Masque of Slaanesh â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Tormentbringer",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  135
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Tormentbringer â€“ Chaos Daemons _ 40k.app.html"
+                  },
+                  {
+                      "name":  "Tranceweaver",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  60
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/Tranceweaver â€“ Chaos Daemons _ 40k.app.html"
+                  }
+              ]
+}

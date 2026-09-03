@@ -1,0 +1,27 @@
+# Shadow Legion|Faction:Chaos Daemons|2CP|Force:Purge the Foe
+
+## Detachment rule: First Prince of Chaos
+Use if Army Faction=LEGIONES DAEMONICA. Units gain the ability matching their god/keyword:
+Khorne — Murderer’s Cowl: Eligible to shoot and declare a charge in a turn in which it Advanced.
+Tzeentch — Penumbral Puppetry: Stealth. Each time a melee attack targets this unit, −1 Hit.
+Nurgle — Gloam Rot: If attack Strength > unit Toughness, −1 Wound.
+Slaanesh — Shadow’s Caress: Enemy units cannot target this unit with snap shooting attacks.
+Undivided — Disciples of Be’lakor: Dark Pacts army rule as in Codex: Chaos Space Marines despite Army Faction not being HERETIC ASTARTES; if BE’LAKOR, automatically pass the Leadership test for Dark Pacts. HERETIC ASTARTES models in this unit have Deep Strike.
+
+## Army construction
+Thralls of the First Prince: Cannot include DAEMON PRINCE, DAEMON PRINCE WITH WINGS, or EPIC HERO units (except BE’LAKOR). May include these HERETIC ASTARTES units: CHAOS LORD; CHAOS LORD IN TERMINATOR ARMOUR; CHAOS LORD WITH JUMP PACK; CHAOS TERMINATOR SQUAD; CHOSEN; DAMNED; DARK APOSTLE; HAVOCS; LEGIONARIES; MASTER OF POSSESSION; POSSESSED; RAPTORS; SORCERER; SORCERER IN TERMINATOR ARMOUR; WARP TALONS. Max combined points: Incursion 500; Strike Force 1000; Onslaught 1500.
+Keywords: BE’LAKOR and HERETIC ASTARTES units gain SHADOW LEGION, UNDIVIDED. LEGIONES DAEMONICA units gain SHADOW LEGION.
+
+## Enhancements
+Fade to Darkness [30]: SHADOW LEGION model only. End of Fight phase: if bearer’s unit destroyed ≥1 enemy unit this phase and is not within Engagement Range of an enemy unit, remove bearer’s unit and place it in Strategic Reserves.
+Leaping Shadows [25]: SHADOW LEGION model only. Bearer’s unit has Scouts 9”.
+Malice Made Manifest [25]: SHADOW LEGION model only. Start of Fight phase: select an enemy unit within Engagement Range; roll D6: 2–5 = D3 mortal wounds; 6 = 3 mortal wounds.
+Mantle of Gloom (Aura) [20]: SHADOW LEGION model only. While an enemy unit is within Engagement Range of bearer’s unit, −1 Objective Control for models in that enemy unit.
+
+## Stratagems
+Spiteful Demise [1CP|either player|any phase]: When a SHADOW LEGION unit is destroyed, before removing its last model and before Deadly Demise rolls. Target that unit (usable despite being destroyed). Roll D6 per enemy unit within Engagement Range of its last model; +2 if unit has SLAANESH: 4–5 = D3 mortal wounds; 6+ = 3 mortal wounds.
+Channelled Wrath [1CP|either player|Fight phase]: Target one SHADOW LEGION unit not selected to fight this phase. Until phase end, its melee weapons gain [LANCE]; if KHORNE, improve their AP by 1 too.
+Death Denied [1CP|your turn|Command phase]: Target one SHADOW LEGION unit. One model regains up to 3 lost wounds; if TZEENTCH, return up to one destroyed non-CHARACTER model with full wounds.
+Encroaching Darkness [1CP|your turn|Shooting phase]: Target up to one SHADOW LEGION HERETIC ASTARTES unit and up to one SHADOW LEGION LEGIONES DAEMONICA unit, only if each arrived from Reserves this turn. Until phase end, selected units’ weapons gain [IGNORES COVER].
+Shade Path [2CP|opponent’s turn|start of Charge phase]: Target one friendly SHADOW LEGION unit. Select one visible enemy unit within 12”. When it declares a charge, −1 charge roll; if your unit has NURGLE, it must also take a Battle-shock roll.
+Binding Shadow [1CP|opponent’s turn|end of Fight phase]: Target up to one SHADOW LEGION HERETIC ASTARTES unit and up to one SHADOW LEGION LEGIONES DAEMONICA unit, only if not within Engagement Range of an enemy unit. Remove selected units and place them in Strategic Reserves.

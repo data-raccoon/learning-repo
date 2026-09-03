@@ -1,0 +1,207 @@
+{
+  "schema": "warhammer40k-army-options.v1",
+  "id": "shadow-legion-nurgling-only-progression",
+  "name": "Painted Warpfire and High-Value Purchases",
+  "army_faction": "Chaos Daemons",
+  "army_faction_keyword": "LEGIONES DAEMONICA",
+  "detachment": "Shadow Legion",
+  "points_source": "../points/",
+  "collection_source": "../collection/owned-collection.json",
+  "planned_purchases": [
+    {
+      "unit": "Be’lakor",
+      "stage": "1750-D",
+      "points": 390,
+      "reason": "Adds the unique Shadow Legion defensive aura and a powerful central Warlord, providing a major role that the owned collection does not replicate."
+    },
+    {
+      "unit": "Soul Grinder",
+      "stage": "2000-D",
+      "points": 180,
+      "reason": "Adds a durable daemon engine with meaningful ranged and melee output, complementing rather than duplicating Havocs, Brigands and the Be’lakor centrepiece."
+    }
+  ],
+  "assumptions": [
+    "Nurglings are the only Nurgle unit in this progression; no Plaguebearers, Plague Drones or other Nurgle units are used.",
+    "Every stage includes all seven painted units: Daemonettes, Flesh Hounds, Bloodletters, Bloodmaster, Fiends, Seekers and Havocs.",
+    "Every stage includes one 6-model Flamer unit with an attached Exalted Flamer.",
+    "The Bloodmaster is attached to the painted 10-model Bloodletters unit and carries Fade to Darkness.",
+    "Be’lakor and Soul Grinder are the only planned purchases because they add substantially different capabilities beyond the owned collection.",
+    "Furies are a Legends unit and may require opponent or event permission."
+  ],
+  "validation_notes": [
+    "All five stages use no more than two purchases in total and remain at or below their points limits.",
+    "Be’lakor is permitted by Shadow Legion’s explicit exception for that Epic Hero.",
+    "At 1750, Pink Horrors are removed to make room for Be’lakor; at 2000, Cultist Mob is removed to add the Soul Grinder."
+  ],
+  "transitions": [
+    {
+      "from": "1000-D",
+      "to": "1250-D",
+      "add_units": ["Bloodcrushers", "Pink Horrors"],
+      "purchases": []
+    },
+    {
+      "from": "1250-D",
+      "to": "1500-D",
+      "add_units": ["War Dog Brigand", "Cultist Mob", "Flamers (3)"],
+      "purchases": []
+    },
+    {
+      "from": "1500-D",
+      "to": "1750-D",
+      "remove_units": ["Pink Horrors", "Nurglings", "Cultist Mob"],
+      "add_units": ["Bloodletters (second unit)", "Be’lakor"],
+      "purchases": ["Be’lakor"],
+      "purchases_total": 1
+    },
+    {
+      "from": "1750-D",
+      "to": "2000-D",
+      "add_units": ["Nurglings", "Furies", "Soul Grinder"],
+      "replace_enhancement": ["Fade to Darkness", "Mantle of Gloom (Aura)"],
+      "purchases": ["Soul Grinder"],
+      "purchases_total": 2
+    }
+  ],
+  "options": [
+    {
+      "id": "1000-D",
+      "name": "Painted Warpfire Core",
+      "battle_size": "1000 points",
+      "points_limit": 1000,
+      "points": 995,
+      "warlord": "Bloodmaster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"}
+      ],
+      "notes": "All painted units plus the requested six-Flamer package, Nurglings and Fade to Darkness."
+    },
+    {
+      "id": "1250-D",
+      "name": "Painted Warpfire and Crushers",
+      "battle_size": "1250 points",
+      "points_limit": 1250,
+      "points": 1240,
+      "warlord": "Bloodmaster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"}
+      ],
+      "notes": "Add Bloodcrushers and Pink Horrors while retaining the painted core and full Flamer package."
+    },
+    {
+      "id": "1500-D",
+      "name": "Warpfire Brigand Patrol",
+      "battle_size": "1500 points",
+      "points_limit": 1500,
+      "points": 1490,
+      "warlord": "Bloodmaster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"},
+        {"datasheet": "War Dog Brigand", "models": 1, "points": 135},
+        {"datasheet": "Cultist Mob", "models": 10, "points": 50},
+        {"datasheet": "Flamers", "models": 3, "points": 65, "allegiance": "Tzeentch"}
+      ],
+      "notes": "Add one Brigand, Cultists and Furies for more ranged pressure and mission play."
+    },
+    {
+      "id": "1750-D",
+      "name": "Be’lakor Warpfire Spearhead",
+      "battle_size": "1750 points",
+      "points_limit": 1750,
+      "points": 1745,
+      "warlord": "Be’lakor",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "War Dog Brigand", "models": 1, "points": 135},
+        {"datasheet": "Flamers", "models": 3, "points": 65, "allegiance": "Tzeentch"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "unit_number": 2, "allegiance": "Khorne"},
+        {"datasheet": "Be’lakor", "models": 1, "points": 390}
+      ],
+      "notes": "Buy Be’lakor and trade out Pink Horrors for his unique protection and Shadow Legion support."
+    },
+    {
+      "id": "2000-D",
+      "name": "Be’lakor Daemon Engine Strike Force",
+      "battle_size": "2000 points",
+      "points_limit": 2000,
+      "points": 2000,
+      "warlord": "Be’lakor",
+      "enhancements": [
+        {"name": "Mantle of Gloom (Aura)", "points": 20, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "unit_number": 2, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Flamers", "models": 3, "points": 65, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "War Dog Brigand", "models": 1, "points": 135},
+        {"datasheet": "Furies", "models": 5, "points": 40, "allegiance": "Khorne", "legends": true},
+        {"datasheet": "Be’lakor", "models": 1, "points": 390},
+        {"datasheet": "Soul Grinder", "models": 1, "points": 180, "allegiance": "Tzeentch"}
+      ],
+      "notes": "Buy Soul Grinder; the Tzeentch-aligned daemon engine, extra Flamers and Furies fill the list while retaining Be’lakor."
+    }
+  ]
+}

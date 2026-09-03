@@ -1,0 +1,29 @@
+﻿{
+    "schema":  "warhammer40k-unit-costs.v2",
+    "faction":  "Chaos Knights",
+    "legacy":  false,
+    "source":  "Public points from saved 40k.app datasheets",
+    "source_schema":  "warhammer40k-unit-costs.v2",
+    "unit_count":  1,
+    "tier_semantics":  {
+                           "unit_from":  "1-based ordinal of this datasheet within the same faction and army",
+                           "unit_to":  "inclusive upper bound; null means no upper bound",
+                           "models":  "total models in the unit, including a unit leader such as a Bloodhunter"
+                       },
+    "units":  [
+                  {
+                      "name":  "War Dog Brigand",
+                      "faction":  "Chaos Knights",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  135
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/War Dog Brigand â€“ Chaos Knights _ 40k.app.html"
+                  }
+              ]
+}

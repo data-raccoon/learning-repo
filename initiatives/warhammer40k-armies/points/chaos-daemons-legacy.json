@@ -1,0 +1,72 @@
+﻿{
+    "schema":  "warhammer40k-unit-costs.v2",
+    "faction":  "Chaos Daemons",
+    "legacy":  true,
+    "source":  "Public legacy points from the local Chaos Daemons faction-pack PDF",
+    "source_schema":  "warhammer40k-unit-costs.v2",
+    "unit_count":  4,
+    "tier_semantics":  {
+                           "unit_from":  "1-based ordinal of this datasheet within the same faction and army",
+                           "unit_to":  "inclusive upper bound; null means no upper bound",
+                           "models":  "total models in the unit, including a unit leader such as a Bloodhunter"
+                       },
+    "units":  [
+                  {
+                      "name":  "Giant Chaos Spawn",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  130
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/eng_22-07_warhammer_40,000_faction_pack_chaos_daemons-lycqqrymwe-qogh4b5yly - Kopie.pdf"
+                  },
+                  {
+                      "name":  "Spined Chaos Beast",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "1":  145
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/eng_22-07_warhammer_40,000_faction_pack_chaos_daemons-lycqqrymwe-qogh4b5yly - Kopie.pdf"
+                  },
+                  {
+                      "name":  "Plague Toads",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "3":  120
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/eng_22-07_warhammer_40,000_faction_pack_chaos_daemons-lycqqrymwe-qogh4b5yly - Kopie.pdf"
+                  },
+                  {
+                      "name":  "Furies",
+                      "faction":  "Chaos Daemons",
+                      "tiers":  [
+                                    {
+                                        "unit_from":  1,
+                                        "unit_to":  null,
+                                        "models":  {
+                                                       "5":  40,
+                                                       "10":  80
+                                                   }
+                                    }
+                                ],
+                      "source":  "source-datasheets/eng_22-07_warhammer_40,000_faction_pack_chaos_daemons-lycqqrymwe-qogh4b5yly - Kopie.pdf"
+                  }
+              ]
+}

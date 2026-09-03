@@ -1,0 +1,203 @@
+{
+    "schema":  "warhammer40k-owned-collection.v1",
+    "army_context":  {
+                         "primary_faction":  "Chaos Daemons",
+                         "preferred_detachment":  "Shadow Legion"
+                     },
+    "collection":  [
+                       {
+                           "name":  "Flesh Hounds",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  10,
+                           "fieldable_unit_splits":  [
+                                                         [
+                                                             10
+                                                         ],
+                                                         [
+                                                             5,
+                                                             5
+                                                         ]
+                                                     ]
+                       },
+                       {
+                           "name":  "Daemonettes",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  10,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Bloodletters",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  10,
+                           "collection_group":  "painted Bloodletters"
+                       },
+                       {
+                           "name":  "Bloodmaster",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "Fiends",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  3,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Seekers",
+                           "faction":  "Chaos Daemons",
+                           "status":  "painted",
+                           "models_owned":  5,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Havocs",
+                           "faction":  "Chaos Space Marines",
+                           "status":  "painted",
+                           "models_owned":  5,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Sorcerer in Terminator Armour",
+                           "faction":  "Chaos Space Marines",
+                           "status":  "unpainted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "War Dog Brigand",
+                           "faction":  "Chaos Knights",
+                           "status":  "unpainted",
+                           "models_owned":  2,
+                           "notes":  [
+                                         "Can be included as the two-War-Dog Chaos Knights allied contingent."
+                                     ]
+                       },
+                       {
+                           "name":  "Giant Chaos Spawn",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1,
+                           "choice_group":  "Giant Chaos Spawn or Spined Chaos Beast",
+                           "notes":  [
+                                         "Alternative build/fielding choice; do not count this model as both units."
+                                     ]
+                       },
+                       {
+                           "name":  "Spined Chaos Beast",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  0,
+                           "choice_group":  "Giant Chaos Spawn or Spined Chaos Beast",
+                           "notes":  [
+                                         "Alternative to the one Giant Chaos Spawn model."
+                                     ]
+                       },
+                       {
+                           "name":  "Nurglings",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  3,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Cultist Mob",
+                           "faction":  "Chaos Space Marines",
+                           "status":  "unpainted",
+                           "models_owned":  10,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Pink Horrors",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  10,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Flamers",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  10,
+                           "fieldable_splits_as_reported":  [
+                                                                {
+                                                                    "units":  [
+                                                                                  6,
+                                                                                  3
+                                                                              ],
+                                                                    "models_assigned":  9,
+                                                                    "unassigned_models":  1
+                                                                },
+                                                                {
+                                                                    "units":  [
+                                                                                  3,
+                                                                                  3,
+                                                                                  3
+                                                                              ],
+                                                                    "models_assigned":  9,
+                                                                    "unassigned_models":  1
+                                                                }
+                                                            ]
+                       },
+                       {
+                           "name":  "Bloodcrushers",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  3
+                       },
+                       {
+                           "name":  "Bloodletters",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  10,
+                           "collection_group":  "unpainted Bloodletters",
+                           "associated_model":  "Skulltaker"
+                       },
+                       {
+                           "name":  "Skulltaker",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "Bloodthirster",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "Furies",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  5,
+                           "count_status":  "small unit size"
+                       },
+                       {
+                           "name":  "Karanak",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "The Changeling",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1
+                       },
+                       {
+                           "name":  "Exalted Flamer",
+                           "faction":  "Chaos Daemons",
+                           "status":  "unpainted",
+                           "models_owned":  1,
+                           "associated_unit":  "Flamers"
+                       }
+                   ],
+    "data_quality_notes":  [
+                               "Counts use explicitly supplied totals or the smallest legal unit size when the user requested that default; null means unspecified.",
+                               "The two Bloodletters entries are kept separate to preserve painted/unpainted ownership groups.",
+                               "The Giant Chaos Spawn and Spined Chaos Beast entries represent one alternative model, not two models."
+                           ]
+}

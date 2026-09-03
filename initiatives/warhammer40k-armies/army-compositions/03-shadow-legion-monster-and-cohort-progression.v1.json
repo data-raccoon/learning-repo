@@ -1,0 +1,220 @@
+{
+  "schema": "warhammer40k-army-options.v1",
+  "id": "shadow-legion-monster-and-cohort-progression",
+  "name": "Bloodthirster Monster and Cohort Progression",
+  "army_faction": "Chaos Daemons",
+  "army_faction_keyword": "LEGIONES DAEMONICA",
+  "detachment": "Shadow Legion",
+  "points_source": "../points/",
+  "collection_source": "../collection/owned-collection.json",
+  "planned_purchases": [
+    {
+      "unit": "Skullmaster",
+      "stage": "1500-F",
+      "points": 85,
+      "reason": "Leads the owned Bloodcrushers and gives the Khorne cavalry package a dedicated character."
+    },
+    {
+      "unit": "Changecaster",
+      "stage": "1750-F",
+      "points": 60,
+      "reason": "Leads the owned Pink Horrors and adds a compact Tzeentch support character."
+    },
+    {
+      "unit": "Infernal Enrapturess",
+      "stage": "2000-F",
+      "points": 60,
+      "reason": "Leads the owned Daemonettes and improves the objective unit's resilience and utility."
+    }
+  ],
+  "purchase_exclusions": [
+    "Be'lakor",
+    "Soul Grinder"
+  ],
+  "assumptions": [
+    "The owned Bloodthirster enters at 1500 points and is the Warlord from that stage onward.",
+    "The 1000-point stage uses the painted core, the six-model Flamer package with its Exalted Flamer, and Nurglings.",
+    "The 1000- and 1250-point stages keep Fade to Darkness on the Bloodmaster; Mantle of Gloom (Aura) fills the 1500- and 2000-point lists, while the 1750-point list omits enhancements to preserve room for the larger force.",
+    "Skullmaster is attached to Bloodcrushers, Changecaster is attached to Pink Horrors, and Infernal Enrapturess is attached to Daemonettes.",
+    "One War Dog Brigand is used at 2000 points; the second owned Brigand remains available for another list.",
+    "Furies enter at 2000 points as an owned five-model Legends unit and may require opponent or event permission."
+  ],
+  "validation_notes": [
+    "All five stages are at or below their points limits; the 1500- and 2000-point stages are filled exactly.",
+    "There are exactly three planned purchases, and neither excluded unit appears in planned_purchases.",
+    "The 1250-to-1500 transition removes exactly two units: Fiends and Nurglings.",
+    "Every other transition removes zero units."
+  ],
+  "transitions": [
+    {
+      "from": "1000-F",
+      "to": "1250-F",
+      "add_units": ["Bloodcrushers", "Pink Horrors"],
+      "purchases": []
+    },
+    {
+      "from": "1250-F",
+      "to": "1500-F",
+      "remove_units": ["Fiends", "Nurglings"],
+      "add_units": ["Bloodthirster", "Skullmaster"],
+      "purchases": ["Skullmaster"],
+      "purchases_total": 1
+    },
+    {
+      "from": "1500-F",
+      "to": "1750-F",
+      "add_units": ["Fiends", "Nurglings", "Changecaster", "Flamers (3)"],
+      "remove_enhancement": "Mantle of Gloom (Aura)",
+      "purchases": ["Changecaster"],
+      "purchases_total": 2
+    },
+    {
+      "from": "1750-F",
+      "to": "2000-F",
+      "remove_units": ["Nurglings"],
+      "add_units": ["Furies", "Infernal Enrapturess", "War Dog Brigand", "Cultist Mob"],
+      "add_enhancement": "Mantle of Gloom (Aura)",
+      "purchases": ["Infernal Enrapturess"],
+      "purchases_total": 3
+    }
+  ],
+  "options": [
+    {
+      "id": "1000-F",
+      "name": "Painted Warpfire Core",
+      "battle_size": "1000 points",
+      "points_limit": 1000,
+      "points": 995,
+      "warlord": "Bloodmaster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"}
+      ],
+      "notes": "Painted core plus the six-Flamer package and Nurglings; start painting the first escalation units."
+    },
+    {
+      "id": "1250-F",
+      "name": "Painted Warpfire and Crushers",
+      "battle_size": "1250 points",
+      "points_limit": 1250,
+      "points": 1240,
+      "warlord": "Bloodmaster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"}
+      ],
+      "notes": "Add the owned Bloodcrushers and Pink Horrors while keeping the painted core intact."
+    },
+    {
+      "id": "1500-F",
+      "name": "Bloodthirster Cavalry Spearhead",
+      "battle_size": "1500 points",
+      "points_limit": 1500,
+      "points": 1500,
+      "warlord": "Bloodthirster",
+      "enhancements": [
+        {"name": "Mantle of Gloom (Aura)", "points": 20, "bearer_id": "Bloodthirster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"}
+      ],
+      "notes": "Drop Fiends and Nurglings to make room for the owned Bloodthirster and purchased Skullmaster; Mantle of Gloom (Aura) closes the list to exactly 1500 points."
+    },
+    {
+      "id": "1750-F",
+      "name": "Bloodthirster and Warpfire Cohort",
+      "battle_size": "1750 points",
+      "points_limit": 1750,
+      "points": 1740,
+      "warlord": "Bloodthirster",
+      "enhancements": [],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Flamers", "models": 3, "points": 65, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"},
+        {"datasheet": "Changecaster", "models": 1, "points": 60, "allegiance": "Tzeentch", "attached_to": "Pink Horrors"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"}
+      ],
+      "notes": "Restore Fiends and Nurglings, split the spare Flamers into a three-model unit, and buy Changecaster for Pink Horrors."
+    },
+    {
+      "id": "2000-F",
+      "name": "Bloodthirster Monster and Cohort",
+      "battle_size": "2000 points",
+      "points_limit": 2000,
+      "points": 2000,
+      "warlord": "Bloodthirster",
+      "enhancements": [
+        {"name": "Mantle of Gloom (Aura)", "points": 20, "bearer_id": "Bloodthirster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Infernal Enrapturess", "models": 1, "points": 60, "allegiance": "Slaanesh", "attached_to": "Daemonettes"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Flamers", "models": 3, "points": 65, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"},
+        {"datasheet": "Pink Horrors", "models": 10, "points": 150, "allegiance": "Tzeentch"},
+        {"datasheet": "Changecaster", "models": 1, "points": 60, "allegiance": "Tzeentch", "attached_to": "Pink Horrors"},
+        {"datasheet": "Furies", "models": 5, "points": 40, "allegiance": "Khorne", "legends": true},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"},
+        {"datasheet": "War Dog Brigand", "models": 1, "points": 135, "faction": "Chaos Knights"},
+        {"datasheet": "Cultist Mob", "models": 10, "points": 50, "faction": "Chaos Space Marines"}
+      ],
+      "notes": "Swap Nurglings for the owned Furies and add Mantle of Gloom (Aura); the Daemonettes leader, allied Brigand, and owned Cultist Mob bring the list to exactly 2000 points."
+    }
+  ]
+}
