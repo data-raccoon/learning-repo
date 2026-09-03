@@ -1,0 +1,16 @@
+name: open-websearch
+version: 0.0.1
+schema: v1
+
+mcpServers:
+  - name: open-websearch
+    type: stdio
+    command: "C:/Program Files/nodejs/node.exe"
+    args:
+      - C:/Users/stevr/node_modules/open-websearch/build/index.js
+    env:
+      MODE: stdio
+      DEFAULT_SEARCH_ENGINE: startpage
+      ALLOWED_SEARCH_ENGINES: startpage,duckduckgo
+      SEARCH_MODE: auto
+      SYSTEMROOT: C:/Windows
