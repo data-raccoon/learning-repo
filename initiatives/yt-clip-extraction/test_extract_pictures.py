@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,44 @@ class DeduplicationTests(unittest.TestCase):
     def test_scene_and_descriptor_counts_must_match(self) -> None:
         with self.assertRaisesRegex(ValueError, "exactly one descriptor"):
             extract_pictures._deduplicate_scenes([{}], [], 0.05, "TEST")
+
+
+class ImageCompositeTests(unittest.TestCase):
+    def test_composite_times_stay_inside_the_settled_six_second_window(self) -> None:
+        times = extract_pictures._composite_frame_times(
+            start=20.0,
+            end=80.0,
+            settle_seconds=6.0,
+            window_seconds=6.0,
+            frame_count=9,
+        )
+
+        self.assertEqual(len(times), 9)
+        self.assertAlmostEqual(times[0], 26.0)
+        self.assertAlmostEqual(times[-1], 32.0)
+        self.assertTrue(all(26.0 <= time <= 32.0 for time in times))
+
+    def test_darkest_pixel_composite_keeps_darkest_rgb_value_per_pixel(self) -> None:
+        first = extract_pictures.Image.fromarray(
+            np.array([[[80, 20, 200], [40, 100, 60]]], dtype=np.uint8)
+        )
+        second = extract_pictures.Image.fromarray(
+            np.array([[[30, 50, 180], [70, 90, 10]]], dtype=np.uint8)
+        )
+
+        composite = extract_pictures._darkest_pixel_composite([first, second])
+
+        np.testing.assert_array_equal(
+            np.asarray(composite),
+            np.array([[[30, 20, 180], [40, 90, 10]]], dtype=np.uint8),
+        )
+
+    def test_composite_requires_matching_dimensions(self) -> None:
+        first = extract_pictures.Image.new("RGB", (2, 2), "black")
+        second = extract_pictures.Image.new("RGB", (3, 2), "black")
+
+        with self.assertRaisesRegex(ValueError, "same dimensions"):
+            extract_pictures._darkest_pixel_composite([first, second])
 
 
 class DownloadCacheTests(unittest.TestCase):
@@ -298,7 +337,9 @@ class OutputDirectoryTests(unittest.TestCase):
                 extract_pictures,
                 "_extract_frame",
                 return_value=extract_pictures.Image.new("RGB", (20, 20), "white"),
-            ), mock.patch.object(extract_pictures, "create_cookie_file") as edge:
+            ) as extract_frame, mock.patch.object(
+                extract_pictures, "create_cookie_file"
+            ) as edge:
                 result = extract_pictures.main(
                     [
                         str(source),
@@ -313,6 +354,9 @@ class OutputDirectoryTests(unittest.TestCase):
 
             self.assertEqual(result, 0)
             edge.assert_not_called()
+            self.assertEqual(
+                extract_frame.call_count, extract_pictures.DEFAULT_COMPOSITE_FRAMES
+            )
             self.assertEqual(len(list((work / "occurrences").glob("*.jpg"))), 1)
             self.assertEqual(len(list(output.glob("FILE-*.jpg"))), 1)
             self.assertTrue((work / "scenes.json").is_file())
@@ -320,6 +364,51 @@ class OutputDirectoryTests(unittest.TestCase):
             self.assertTrue((work / "unique_pictures.json").is_file())
             self.assertTrue((work / "contact-sheet.jpg").is_file())
             self.assertEqual(list(output.glob("*.json")), [])
+
+    def test_original_frame_option_restores_single_frame_extraction(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "video.mp4"
+            source.write_bytes(b"placeholder")
+            work = root / "work"
+            output = root / "output" / "unique-pictures"
+            descriptors = [descriptor(0.2) for _ in range(31)]
+
+            with mock.patch.object(
+                extract_pictures,
+                "_sample_descriptors",
+                return_value=(descriptors, 60.0),
+            ), mock.patch.object(
+                extract_pictures,
+                "_window_scores",
+                return_value=np.zeros(31, dtype=np.float32),
+            ), mock.patch.object(
+                extract_pictures, "_candidate_boundaries", return_value=[]
+            ), mock.patch.object(
+                extract_pictures,
+                "_extract_frame",
+                return_value=extract_pictures.Image.new("RGB", (20, 20), "white"),
+            ) as extract_frame:
+                result = extract_pictures.main(
+                    [
+                        str(source),
+                        "--work-dir",
+                        str(work),
+                        "--output-dir",
+                        str(output),
+                        "--completed-list",
+                        str(root / "completed-pictures.txt"),
+                        "--original-frame",
+                    ]
+                )
+
+            self.assertEqual(result, 0)
+            self.assertEqual(extract_frame.call_count, 1)
+            manifest = json.loads(
+                (work / "scenes.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(manifest["parameters"]["picture_mode"], "original")
+            self.assertEqual(manifest["scenes"][0]["source_frame_count"], 1)
 
 
 class SequentialWorkflowTests(unittest.TestCase):
@@ -467,6 +556,8 @@ class ArgumentValidationTests(unittest.TestCase):
             ["--persist-samples", "0"],
             ["--threshold", "0"],
             ["--duplicate-threshold", "0"],
+            ["--composite-frames", "1"],
+            ["--composite-window-seconds", "0"],
             ["--analysis-width", "31"],
             ["--settle-seconds", "-1"],
             ["--download-height", "0"],
@@ -490,6 +581,14 @@ class ArgumentValidationTests(unittest.TestCase):
         self.assertEqual(
             args.completed_list, Path("output/completed-pictures.txt")
         )
+        self.assertEqual(
+            args.composite_frames, extract_pictures.DEFAULT_COMPOSITE_FRAMES
+        )
+        self.assertEqual(
+            args.composite_window_seconds,
+            extract_pictures.DEFAULT_COMPOSITE_WINDOW_SECONDS,
+        )
+        self.assertFalse(args.original_frame)
 
 
 if __name__ == "__main__":

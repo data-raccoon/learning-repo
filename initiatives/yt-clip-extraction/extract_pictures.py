@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Extract one representative picture for every persistent visual scene.
+"""Extract one canonical picture for every persistent visual scene.
 
 The detector is deliberately conservative. It samples sparsely, compares
 temporal medians rather than individual frames, and requires a scene change
 to persist. This makes it suitable for videos whose still pictures contain a
-repeating 5-6 second lighting animation.
+repeating 5-6 second lighting animation. Canonical pictures are composited
+from multiple settled source frames by default to suppress bright overlays.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ LOW_SIZE = (32, 18)
 EDGE_SIZE = (32, 18)
 LOW_LENGTH = LOW_SIZE[0] * LOW_SIZE[1]
 EDGE_LENGTH = EDGE_SIZE[0] * EDGE_SIZE[1]
+DEFAULT_COMPOSITE_FRAMES = 9
+DEFAULT_COMPOSITE_WINDOW_SECONDS = 6.0
 
 
 def _normalise(values: np.ndarray) -> np.ndarray:
@@ -245,6 +248,61 @@ def _extract_frame(source: Path, timestamp: float) -> Image.Image:
     return Image.open(io.BytesIO(result.stdout)).convert("RGB")
 
 
+def _scene_frame_indexes(
+    start: float,
+    end: float,
+    sample_interval: float,
+    settle_seconds: float,
+    frame_count: int,
+    descriptor_count: int,
+) -> list[int]:
+    """Choose evenly spaced settled analysis-frame indexes for a scene."""
+
+    if frame_count < 1:
+        raise ValueError("frame count must be at least one")
+    if descriptor_count < 1:
+        raise ValueError("descriptor count must be at least one")
+
+    first = max(start + settle_seconds, 0.0)
+    last = max(first, end - min(2.0, max(0.5, sample_interval)))
+    first_index = min(
+        descriptor_count - 1, max(0, math.ceil(first / sample_interval))
+    )
+    last_index = min(
+        descriptor_count - 1,
+        max(first_index, math.floor(last / sample_interval)),
+    )
+    available = last_index - first_index + 1
+    count = min(frame_count, available)
+    indexes = np.linspace(first_index, last_index, num=count, dtype=int)
+    return sorted(set(int(index) for index in indexes))
+
+
+def _composite_frame_times(
+    start: float,
+    end: float,
+    settle_seconds: float,
+    window_seconds: float,
+    frame_count: int,
+) -> list[float]:
+    """Choose evenly spaced source-frame times from a settled scene window."""
+
+    if window_seconds <= 0:
+        raise ValueError("composite window must be greater than zero")
+    if frame_count < 1:
+        raise ValueError("frame count must be at least one")
+
+    first = max(start + settle_seconds, 0.0)
+    last = max(first, end - 2.0)
+    last = min(last, first + window_seconds)
+    if last <= first:
+        return [first]
+    return [
+        float(timestamp)
+        for timestamp in np.linspace(first, last, num=frame_count)
+    ]
+
+
 def _select_representative_index(
     descriptors: list[np.ndarray],
     start: float,
@@ -252,14 +310,33 @@ def _select_representative_index(
     sample_interval: float,
     settle_seconds: float,
 ) -> tuple[int, float, np.ndarray]:
-    first = max(start + settle_seconds, 0.0)
-    last = max(first, end - min(2.0, max(0.5, sample_interval)))
-    first_index = min(len(descriptors) - 1, max(0, math.ceil(first / sample_interval)))
-    last_index = min(len(descriptors) - 1, max(first_index, math.floor(last / sample_interval)))
-    indexes = list(range(first_index, last_index + 1))
+    indexes = _scene_frame_indexes(
+        start,
+        end,
+        sample_interval,
+        settle_seconds,
+        frame_count=len(descriptors),
+        descriptor_count=len(descriptors),
+    )
     target = np.median(np.asarray([descriptors[index] for index in indexes]), axis=0)
     index = min(indexes, key=lambda candidate: _distance(descriptors[candidate], target))
     return index, index * sample_interval, target
+
+
+def _darkest_pixel_composite(images: Iterable[Image.Image]) -> Image.Image:
+    """Build an image from the darkest RGB value observed at each pixel."""
+
+    frames = list(images)
+    if not frames:
+        raise ValueError("at least one image is required")
+
+    composite = np.asarray(frames[0].convert("RGB"), dtype=np.uint8).copy()
+    for frame in frames[1:]:
+        pixels = np.asarray(frame.convert("RGB"), dtype=np.uint8)
+        if pixels.shape != composite.shape:
+            raise ValueError("all composite images must have the same dimensions")
+        np.minimum(composite, pixels, out=composite)
+    return Image.fromarray(composite, mode="RGB")
 
 
 def _format_timestamp(seconds: float) -> str:
@@ -690,7 +767,7 @@ def _resolve_source(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Extract one representative image for each persistent visual scene."
+        description="Extract one canonical image for each persistent visual scene."
     )
     parser.add_argument("source", help="Local video path or YouTube URL")
     parser.add_argument(
@@ -758,6 +835,29 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=6.0,
         help="Seconds after a boundary before selecting a picture (default: 6)",
+    )
+    parser.add_argument(
+        "--composite-frames",
+        type=int,
+        default=DEFAULT_COMPOSITE_FRAMES,
+        help=(
+            "Number of settled HQ frames to combine using darkest pixels "
+            f"(default: {DEFAULT_COMPOSITE_FRAMES})"
+        ),
+    )
+    parser.add_argument(
+        "--composite-window-seconds",
+        type=float,
+        default=DEFAULT_COMPOSITE_WINDOW_SECONDS,
+        help=(
+            "Length of the settled source window used for darkest-pixel "
+            f"compositing (default: {DEFAULT_COMPOSITE_WINDOW_SECONDS:g})"
+        ),
+    )
+    parser.add_argument(
+        "--original-frame",
+        action="store_true",
+        help="Use the original single representative HQ frame instead of compositing",
     )
     parser.add_argument(
         "--download-height",
@@ -841,6 +941,10 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--analysis-width must be at least 32 pixels")
     if args.settle_seconds < 0:
         raise ValueError("--settle-seconds must be zero or greater")
+    if args.composite_frames < 2:
+        raise ValueError("--composite-frames must be at least two")
+    if args.composite_window_seconds <= 0:
+        raise ValueError("--composite-window-seconds must be greater than zero")
     if args.final_height is not None and args.final_height <= 0:
         raise ValueError("--final-height must be greater than zero")
     if args.max_duration is not None and args.max_duration <= 0:
@@ -1114,11 +1218,42 @@ def main(argv: Iterable[str] | None = None) -> int:
                 args.settle_seconds,
             )
             image_name = f"{picture_prefix}_{len(scenes) + 1:03d}.jpg"
-            _extract_frame(final_source, representative_time).save(
-                occurrences_dir / image_name,
-                format="JPEG",
-                quality=95,
-            )
+            occurrence_path = occurrences_dir / image_name
+            if args.original_frame:
+                representative_image = _extract_frame(final_source, representative_time)
+                try:
+                    representative_image.save(
+                        occurrence_path,
+                        format="JPEG",
+                        quality=95,
+                    )
+                finally:
+                    representative_image.close()
+                source_frame_count = 1
+            else:
+                composite_times = _composite_frame_times(
+                    start,
+                    end,
+                    args.settle_seconds,
+                    args.composite_window_seconds,
+                    args.composite_frames,
+                )
+                composite_images = [
+                    _extract_frame(final_source, timestamp)
+                    for timestamp in composite_times
+                ]
+                try:
+                    composite_image = _darkest_pixel_composite(composite_images)
+                    composite_image.save(
+                        occurrence_path,
+                        format="JPEG",
+                        quality=95,
+                    )
+                    composite_image.close()
+                finally:
+                    for frame in composite_images:
+                        frame.close()
+                source_frame_count = len(composite_images)
             score = boundaries[index - 1][1] if index > 0 and index - 1 < len(boundaries) else None
             scenes.append(
                 {
@@ -1130,6 +1265,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                     "end_timestamp": _format_timestamp(end),
                     "representative_time": round(representative_time, 3),
                     "representative_frame_index": representative_index,
+                    "source_frame_count": source_frame_count,
                     "change_score": round(score, 5) if score is not None else None,
                 }
             )
@@ -1194,6 +1330,15 @@ def main(argv: Iterable[str] | None = None) -> int:
                 ),
                 "final_height": args.final_height,
                 "analysis_only": args.analysis_only,
+                "picture_mode": "original" if args.original_frame else "darkest-pixel",
+                "composite_frames": (
+                    None if args.original_frame else args.composite_frames
+                ),
+                "composite_window_seconds": (
+                    None
+                    if args.original_frame
+                    else args.composite_window_seconds
+                ),
             },
             "scenes": scenes,
         }

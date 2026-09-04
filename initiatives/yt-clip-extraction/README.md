@@ -95,9 +95,15 @@ download log.
 
 The detector is tuned for still pictures with a repeating ambient-lighting
 animation: two-second sampling, twelve-second temporal windows, a 30-second
-minimum scene duration, and descriptor-based duplicate grouping. Useful tuning
-options include `--sample-interval`, `--window-seconds`, `--threshold`,
-`--duplicate-threshold`, and `--settle-seconds`.
+minimum scene duration, and descriptor-based duplicate grouping. By default,
+each published picture is built from nine settled HQ frames sampled across a
+six-second window, retaining the darkest RGB value at every pixel. This
+suppresses bright animated lighting and glow overlays. Use
+`--composite-frames N` or `--composite-window-seconds N` to adjust the
+composite, or `--original-frame` to restore the previous single
+representative-frame behavior. Useful tuning options include
+`--sample-interval`, `--window-seconds`, `--threshold`, `--duplicate-threshold`,
+and `--settle-seconds`.
 
 Run tests with:
 
