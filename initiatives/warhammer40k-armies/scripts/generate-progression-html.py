@@ -31,6 +31,7 @@ ROW_ORDER = {
     "bloodcrushers": 130,
     "skullmaster": 140,
     "giant chaos spawn": 150,
+    "beasts of nurgle": 150,
     "infernal enrapturess": 160,
     "furies": 170,
     "chaos terminator squad": 180,
@@ -51,6 +52,18 @@ def load_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"{path} must contain a JSON object")
     return value
+
+
+def load_collection(composition: dict[str, Any], input_path: Path) -> dict[str, Any]:
+    source = composition.get("collection_source")
+    if not source:
+        return {"collection": []}
+    collection_path = Path(str(source))
+    if not collection_path.is_absolute():
+        collection_path = (input_path.parent / collection_path).resolve()
+    if not collection_path.exists():
+        return {"collection": []}
+    return load_json(collection_path)
 
 
 def stage_label(option: dict[str, Any], index: int) -> str:
@@ -129,18 +142,92 @@ def row_sort_name(row: dict[str, Any]) -> str:
     return canonical(row["title"])
 
 
-def build_rows(options: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def row_display_group(row: dict[str, Any]) -> int:
+    """Keep painted units first, additions below them, and enhancements last."""
+    if row["kind"] == "enhancement":
+        return 3
+    first_value = row["values"][row["first_stage"]]
+    if row["first_stage"] == 0 and first_value and first_value.get("status") == "painted":
+        return 0
+    if row["first_stage"] == 0:
+        return 1
+    return 2
+
+
+def row_sort_key(row: dict[str, Any]) -> tuple[Any, ...]:
+    """Sort additions by the progression round in which they first appear."""
+    group = row_display_group(row)
+    progression_order = row["first_stage"] if group == 2 else 0
+    return (
+        group,
+        progression_order,
+        ROW_ORDER.get(row_sort_name(row), 1000),
+        row["first_stage"],
+        canonical(row["title"]),
+    )
+
+
+def collection_entries(collection: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    wanted = canonical(name)
+    return [
+        entry
+        for entry in collection.get("collection", [])
+        if isinstance(entry, dict) and canonical(entry.get("name")) == wanted
+    ]
+
+
+def collection_status(
+    unit: dict[str, Any], collection: dict[str, Any], occurrence: int
+) -> str:
+    name = str(unit.get("datasheet") or unit.get("name") or "")
+    entries = collection_entries(collection, name)
+    if unit.get("repurposed_from"):
+        alternatives = [
+            part.strip()
+            for part in str(unit["repurposed_from"]).split(" or ")
+            if part.strip()
+        ]
+        entries = [
+            entry
+            for alternative in alternatives
+            for entry in collection_entries(collection, alternative)
+            if int(entry.get("models_owned", 0) or 0) > 0
+        ]
+    if not entries:
+        return "paint-needed"
+    entry = entries[min(max(occurrence - 1, 0), len(entries) - 1)]
+    return "painted" if canonical(entry.get("status")) == "painted" else "paint-needed"
+
+
+def build_rows(
+    options: list[dict[str, Any]],
+    composition: dict[str, Any],
+    collection: dict[str, Any],
+) -> list[dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
+    purchases = {
+        canonical(item.get("unit")): canonical(item.get("stage"))
+        for item in composition.get("planned_purchases", [])
+        if isinstance(item, dict) and item.get("unit")
+    }
     for stage_index, option in enumerate(options):
-        items: list[tuple[str, Any, Any]] = []
+        items: list[tuple[str, Any, Any, str]] = []
+        stage_occurrences: dict[str, int] = {}
         for unit in option.get("units", []):
             if not isinstance(unit, dict):
                 continue
-            items.append((unit_key(unit), unit, unit.get("points", "")))
+            key = unit_key(unit)
+            name = canonical(unit.get("datasheet") or unit.get("name"))
+            stage_occurrences[name] = stage_occurrences.get(name, 0) + 1
+            occurrence = int(unit.get("unit_number") or stage_occurrences[name])
+            status = collection_status(unit, collection, occurrence)
+            if purchases.get(canonical(unit.get("datasheet") or unit.get("name"))) == canonical(option.get("id")):
+                status = "purchase-paint-needed"
+            items.append((key, unit, unit.get("points", ""), status))
         for enhancement in option.get("enhancements", []) or []:
-            items.append((enhancement_key(enhancement), enhancement, enhancement_points(enhancement)))
+            items.append((enhancement_key(enhancement), enhancement, enhancement_points(enhancement), "neutral"))
 
-        for key, source_item, points in items:
+        for key, source_item, points, status in items:
             row = rows.setdefault(
                 key,
                 {
@@ -148,20 +235,25 @@ def build_rows(options: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "title": row_title(key, option, source_item),
                     "first_stage": stage_index,
                     "values": [None] * len(options),
+                    "status": status,
                 },
             )
-            row["values"][stage_index] = {"title": row_title(key, option, source_item), "points": points}
+            row["values"][stage_index] = {
+                "title": row_title(key, option, source_item),
+                "points": points,
+                "status": status,
+            }
 
     for row in rows.values():
         row["kind"] = row_kind(row["key"], row["first_stage"], row["title"])
+        if row["kind"] != "enhancement":
+            for index in range(row["first_stage"] + 1, len(options)):
+                if row["values"][index] is not None:
+                    row["values"][index]["status"] = "painted"
 
     return sorted(
         rows.values(),
-        key=lambda row: (
-            ROW_ORDER.get(row_sort_name(row), 1000),
-            row["first_stage"],
-            canonical(row["title"]),
-        ),
+        key=row_sort_key,
     )
 
 
@@ -173,7 +265,7 @@ def cell_markup(value: dict[str, Any] | None, kind: str, column: str) -> str:
         content = value_text(value["points"])
     else:
         content = title
-    return f'<td class="{kind} {column}">{content}</td>'
+    return f'<td class="{kind} {value_text(value.get("status", "neutral"))} {column}">{content}</td>'
 
 
 def render_html(composition: dict[str, Any], input_path: Path) -> str:
@@ -183,7 +275,8 @@ def render_html(composition: dict[str, Any], input_path: Path) -> str:
     if not all(isinstance(option, dict) for option in options):
         raise ValueError(f"{input_path.name}: every option must be an object")
 
-    rows = build_rows(options)
+    collection = load_collection(composition, input_path)
+    rows = build_rows(options, composition, collection)
     title = composition.get("name") or input_path.stem
     faction = composition.get("army_faction") or ""
     detachment = composition.get("detachment") or ""
@@ -215,7 +308,7 @@ def render_html(composition: dict[str, Any], input_path: Path) -> str:
     notes_markup = f'<section class="notes"><h2>Stage notes</h2><ul>{"".join(notes)}</ul></section>' if notes else ""
 
     return f'''<!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -242,6 +335,10 @@ def render_html(composition: dict[str, Any], input_path: Path) -> str:
     .character {{ background: #f9cb9c; }}
     .monster {{ background: #ead1dc; }}
     .enhancement {{ background: #d9d9d9; }}
+    .painted {{ background: #d9ead3; }}
+    .paint-needed {{ background: #fff2cc; }}
+    .purchase-paint-needed {{ background: #f9cb9c; }}
+    .neutral {{ background: #f3f4f6; }}
     .legend {{ display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 16px 0 0; color: #34495e; font-size: .9rem; }}
     .legend span {{ display: inline-flex; align-items: center; gap: 6px; }}
     .swatch {{ width: 14px; height: 14px; border: 1px solid #9aa1a8; display: inline-block; }}
@@ -267,11 +364,11 @@ def render_html(composition: dict[str, Any], input_path: Path) -> str:
     </table>
   </div>
   <div class="legend">
-    <span><i class="swatch core"></i> Core</span>
-    <span><i class="swatch addition"></i> Added unit</span>
-    <span><i class="swatch character"></i> Character</span>
-    <span><i class="swatch monster"></i> Monster / elite</span>
-    <span><i class="swatch enhancement"></i> Enhancement</span>
+    <strong>Legende:</strong>
+    <span><i class="swatch painted"></i> Grün: bereits bemalt</span>
+    <span><i class="swatch paint-needed"></i> Gelb: muss für diese Runde bemalt werden</span>
+    <span><i class="swatch purchase-paint-needed"></i> Orange: muss für diese Runde gekauft und bemalt werden</span>
+    <span><i class="swatch neutral"></i> Grau: Enhancement / ohne Modell</span>
   </div>
   {notes_markup}
   <footer>Source JSON: {html.escape(str(input_path))}</footer>

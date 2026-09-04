@@ -81,20 +81,21 @@
                            "faction":  "Chaos Daemons",
                            "status":  "unpainted",
                            "models_owned":  1,
-                           "choice_group":  "Giant Chaos Spawn or Spined Chaos Beast",
+                           "choice_group":  "One alternative monster model: Giant Chaos Spawn, Spined Chaos Beast, or Beasts of Nurgle",
                            "notes":  [
-                                         "Alternative build/fielding choice; do not count this model as both units."
-                                     ]
+                                          "Alternative build/fielding choice; do not count this model as both units.",
+                                          "This one physical model may be repurposed and fielded as a one-model Beasts of Nurgle unit in progression 06; do not count it as an additional model."
+                                      ]
                        },
                        {
                            "name":  "Spined Chaos Beast",
                            "faction":  "Chaos Daemons",
                            "status":  "unpainted",
                            "models_owned":  0,
-                           "choice_group":  "Giant Chaos Spawn or Spined Chaos Beast",
+                           "choice_group":  "One alternative monster model: Giant Chaos Spawn, Spined Chaos Beast, or Beasts of Nurgle",
                            "notes":  [
-                                         "Alternative to the one Giant Chaos Spawn model."
-                                     ]
+                                          "Alternative to the one Giant Chaos Spawn model; the same physical model may also be fielded as Beasts of Nurgle in progression 06."
+                                      ]
                        },
                        {
                            "name":  "Nurglings",
@@ -198,6 +199,6 @@
     "data_quality_notes":  [
                                "Counts use explicitly supplied totals or the smallest legal unit size when the user requested that default; null means unspecified.",
                                "The two Bloodletters entries are kept separate to preserve painted/unpainted ownership groups.",
-                               "The Giant Chaos Spawn and Spined Chaos Beast entries represent one alternative model, not two models."
+                               "The Giant Chaos Spawn, Spined Chaos Beast and Beasts of Nurgle entries represent one alternative model, not multiple models."
                            ]
 }

@@ -767,3 +767,156 @@ Target: 2000 pts
 
 Notes:
 - Replace Fade to Darkness with Leaping Shadows and add the purchased 175-point Chaos Terminator Squad for the owned Sorcerer. The Exalted Flamer remains in the army and the list is exactly 2000 points.
+
+## Painted Warpfire Core (1000 pts)
+Source: 06-shadow-legion-current-terminator-support-progression.v1.json
+Faction: Chaos Daemons
+Detachment: Shadow Legion
+Warlord: Bloodmaster
+
+| Unit | Models | Allegiance | Attached to | Tags | Points |
+| --- | ---: | --- | --- | --- | ---: |
+| Daemonettes | 10 | Slaanesh | — | — | 100 pts |
+| Flesh Hounds | 10 | Khorne | — | — | 150 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Bloodmaster | 1 | Khorne | Bloodletters | — | 65 pts |
+| Enhancement: Fade to Darkness | — | — | Bearer: Bloodmaster | Enhancement | 30 pts |
+| Fiends | 3 | Slaanesh | — | — | 90 pts |
+| Seekers | 5 | Slaanesh | — | — | 85 pts |
+| Havocs | 5 | — | — | — | 125 pts |
+| Flamers | 6 | Tzeentch | — | — | 130 pts |
+| Exalted Flamer | 1 | Tzeentch | Flamers | — | 65 pts |
+| Nurglings | 3 | Nurgle | — | — | 45 pts |
+
+Calculated total: 995 pts
+Declared total: 995 pts
+Target: 1000 pts
+
+Notes:
+- Painted core plus the six-Flamer package, Exalted Flamer and Nurglings.
+
+## Bloodthirster Warpfire Spearhead (1250 pts)
+Source: 06-shadow-legion-current-terminator-support-progression.v1.json
+Faction: Chaos Daemons
+Detachment: Shadow Legion
+Warlord: Bloodthirster
+
+| Unit | Models | Allegiance | Attached to | Tags | Points |
+| --- | ---: | --- | --- | --- | ---: |
+| Daemonettes | 10 | Slaanesh | — | — | 100 pts |
+| Flesh Hounds | 10 | Khorne | — | — | 150 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Bloodmaster | 1 | Khorne | Bloodletters | — | 65 pts |
+| Enhancement: Fade to Darkness | — | — | Bearer: Bloodmaster | Enhancement | 30 pts |
+| Fiends | 3 | Slaanesh | — | — | 90 pts |
+| Havocs | 5 | — | — | — | 125 pts |
+| Flamers | 6 | Tzeentch | — | — | 130 pts |
+| Exalted Flamer | 1 | Tzeentch | Flamers | — | 65 pts |
+| Nurglings | 3 | Nurgle | — | — | 45 pts |
+| Bloodthirster | 1 | Khorne | — | — | 320 pts |
+| Enhancement: Mantle of Gloom (Aura) | — | — | Bearer: Bloodthirster | Enhancement | 20 pts |
+
+Calculated total: 1250 pts
+Declared total: 1250 pts
+Target: 1250 pts
+
+Notes:
+- Keep the Exalted Flamer and add the owned Bloodthirster by removing Seekers; Mantle of Gloom makes the stage exactly 1250.
+
+## Bloodthirster Monster and Crusher Spearhead (1500 pts)
+Source: 06-shadow-legion-current-terminator-support-progression.v1.json
+Faction: Chaos Daemons
+Detachment: Shadow Legion
+Warlord: Bloodthirster
+
+| Unit | Models | Allegiance | Attached to | Tags | Points |
+| --- | ---: | --- | --- | --- | ---: |
+| Daemonettes | 10 | Slaanesh | — | — | 100 pts |
+| Flesh Hounds | 10 | Khorne | — | — | 150 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Bloodmaster | 1 | Khorne | Bloodletters | — | 65 pts |
+| Enhancement: Fade to Darkness | — | — | Bearer: Bloodmaster | Enhancement | 30 pts |
+| Fiends | 3 | Slaanesh | — | — | 90 pts |
+| Havocs | 5 | — | — | — | 125 pts |
+| Flamers | 6 | Tzeentch | — | — | 130 pts |
+| Exalted Flamer | 1 | Tzeentch | Flamers | — | 65 pts |
+| Nurglings | 3 | Nurgle | — | — | 45 pts |
+| Beasts of Nurgle | 1 | Nurgle | — | — | 80 pts |
+| Bloodthirster | 1 | Khorne | — | — | 320 pts |
+| Bloodcrushers | 3 | Khorne | — | — | 95 pts |
+| Skullmaster | 1 | Khorne | Bloodcrushers | — | 85 pts |
+
+Calculated total: 1490 pts
+Declared total: 1490 pts
+Target: 1500 pts
+
+Notes:
+- Repurpose the existing Spawn/Spined Beast model as a one-model Beasts of Nurgle unit, then add Bloodcrushers and purchased Skullmaster. Remove Mantle of Gloom; Nurglings, Fade to Darkness and the Exalted Flamer stay in the army for 1490 points.
+
+## Current-Unit Bloodthirster Cohort (1750 pts)
+Source: 06-shadow-legion-current-terminator-support-progression.v1.json
+Faction: Chaos Daemons
+Detachment: Shadow Legion
+Warlord: Bloodthirster
+
+| Unit | Models | Allegiance | Attached to | Tags | Points |
+| --- | ---: | --- | --- | --- | ---: |
+| Daemonettes | 10 | Slaanesh | — | — | 100 pts |
+| Infernal Enrapturess | 1 | Slaanesh | Daemonettes | — | 60 pts |
+| Flesh Hounds | 10 | Khorne | — | — | 150 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Bloodmaster | 1 | Khorne | Bloodletters | — | 65 pts |
+| Enhancement: Fade to Darkness | — | — | Bearer: Bloodmaster | Enhancement | 30 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Fiends | 3 | Slaanesh | — | — | 90 pts |
+| Seekers | 5 | Slaanesh | — | — | 85 pts |
+| Havocs | 5 | — | — | — | 125 pts |
+| Flamers | 6 | Tzeentch | — | — | 130 pts |
+| Exalted Flamer | 1 | Tzeentch | Flamers | — | 65 pts |
+| Nurglings | 3 | Nurgle | — | — | 45 pts |
+| Beasts of Nurgle | 1 | Nurgle | — | — | 80 pts |
+| Bloodthirster | 1 | Khorne | — | — | 320 pts |
+| Bloodcrushers | 3 | Khorne | — | — | 95 pts |
+| Skullmaster | 1 | Khorne | Bloodcrushers | — | 85 pts |
+
+Calculated total: 1745 pts
+Declared total: 1745 pts
+Target: 1750 pts
+
+Notes:
+- Restore Seekers and add the second Bloodletters unit and purchased Infernal Enrapturess. The Beast of Nurgle remains as the durable objective piece and the stage is 1745 points.
+
+## Current-Unit Terminator-Supported Shadow Legion (2000 pts)
+Source: 06-shadow-legion-current-terminator-support-progression.v1.json
+Faction: Chaos Daemons
+Detachment: Shadow Legion
+Warlord: Bloodthirster
+
+| Unit | Models | Allegiance | Attached to | Tags | Points |
+| --- | ---: | --- | --- | --- | ---: |
+| Daemonettes | 10 | Slaanesh | — | — | 100 pts |
+| Infernal Enrapturess | 1 | Slaanesh | Daemonettes | — | 60 pts |
+| Flesh Hounds | 10 | Khorne | — | — | 150 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Bloodmaster | 1 | Khorne | Bloodletters | — | 65 pts |
+| Enhancement: Leaping Shadows | — | — | Bearer: Bloodmaster | Enhancement | 25 pts |
+| Bloodletters | 10 | Khorne | — | — | 110 pts |
+| Fiends | 3 | Slaanesh | — | — | 90 pts |
+| Seekers | 5 | Slaanesh | — | — | 85 pts |
+| Havocs | 5 | — | — | — | 125 pts |
+| Flamers | 6 | Tzeentch | — | — | 130 pts |
+| Exalted Flamer | 1 | Tzeentch | Flamers | — | 65 pts |
+| Nurglings | 3 | Nurgle | — | — | 45 pts |
+| Beasts of Nurgle | 1 | Nurgle | — | — | 80 pts |
+| Bloodthirster | 1 | Khorne | — | — | 320 pts |
+| Bloodcrushers | 3 | Khorne | — | — | 95 pts |
+| Skullmaster | 1 | Khorne | Bloodcrushers | — | 85 pts |
+| Sorcerer in Terminator Armour | 1 | — | Chaos Terminator Squad | — | 80 pts |
+| Chaos Terminator Squad | 5 | — | — | — | 175 pts |
+
+Calculated total: 1995 pts
+Declared total: 1995 pts
+Target: 2000 pts
+
+Notes:
+- Replace Fade to Darkness with Leaping Shadows and add the purchased 175-point Chaos Terminator Squad for the owned Sorcerer. The repurposed Beast of Nurgle remains, the isolated Flamer unit is gone, and the total is 1995 points.

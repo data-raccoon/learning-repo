@@ -1,0 +1,147 @@
+{
+  "schema": "warhammer40k-army-options.v1",
+  "id": "shadow-legion-current-terminator-support-progression",
+  "name": "Shadow Legion Current-Unit Terminator Support Progression",
+  "army_faction": "Chaos Daemons",
+  "army_faction_keyword": "LEGIONES DAEMONICA",
+  "detachment": "Shadow Legion",
+  "points_source": "../points/ (project snapshot; sourced from local datasheets; verify live MFM before play)",
+  "collection_source": "../collection/owned-collection.json",
+  "planned_purchases": [
+    {"unit": "Skullmaster", "stage": "1500-H", "points": 85, "reason": "Completes the owned Bloodcrushers as a dedicated charge package."},
+    {"unit": "Infernal Enrapturess", "stage": "1750-H", "points": 60, "reason": "Adds a leader to the owned Daemonettes while preserving the full Flamer package and Exalted Flamer."},
+    {"unit": "Chaos Terminator Squad", "stage": "2000-H", "points": 175, "reason": "Activates the owned Sorcerer in Terminator Armour as a complete durable reserve package, using the uploaded local datasheet."}
+  ],
+  "purchase_exclusions": ["Be'lakor", "Soul Grinder", "Karanak", "Pink Horrors", "Warp Talons", "Cultist Mob", "War Dog Brigand", "Furies", "Giant Chaos Spawn", "Spined Chaos Beast"],
+  "excluded_units": ["Be'lakor", "Soul Grinder", "Karanak", "Pink Horrors", "Warp Talons", "Cultist Mob", "War Dog Brigand", "Furies", "Giant Chaos Spawn", "Spined Chaos Beast"],
+  "assumptions": [
+    "This progression follows progression 05 while using only current datasheets and no Legacy/Legends units.",
+    "The 1250-point stage keeps the owned Exalted Flamer and temporarily removes Seekers to fit the owned Bloodthirster and Mantle of Gloom.",
+    "The 1500-point stage uses the existing Spawn/Spined Beast model as a current one-model Beasts of Nurgle unit, adds Bloodcrushers and purchased Skullmaster, and removes Mantle of Gloom for 1490 points.",
+    "The 1750-point stage restores Seekers, adds the second Bloodletters unit and purchased Infernal Enrapturess, and keeps the Beasts of Nurgle unit as a durable objective piece for 1745 points.",
+    "The 2000-point stage uses the owned Sorcerer in Terminator Armour with the purchased five-model Chaos Terminator Squad; Leaping Shadows replaces Fade to Darkness for 1995 points.",
+    "Furies, Giant Chaos Spawn and Spined Chaos Beast are intentionally omitted as selected datasheets because they are Legacy/Legends entries; the existing Spawn/Spined Beast model is instead repurposed as the current Beast of Nurgle datasheet.",
+    "Karanak and other Epic Heroes are not selected because Shadow Legion permits Epic Heroes only as an explicit Be'lakor exception; Cultist Mob and War Dog Brigands are excluded under the initiative's Shadow Legion legality interpretation.",
+    "Any use of current official points supersedes the local project snapshot after the points engine is updated."
+  ],
+  "validation_notes": [
+    "Local points-engine totals are 995, 1250, 1490, 1745 and 1995; no stage has a prohibited 20-point shortfall.",
+    "The progression uses exactly three purchases and never removes more than two units in a transition; unpainted owned models do not count as purchases.",
+    "The permitted Heretic Astartes choices are Havocs, Sorcerer in Terminator Armour and Chaos Terminator Squad; the latter two form a complete leader/bodyguard package at the final stage.",
+    "The progression preserves the Exalted Flamer, full six-model Flamer unit, Fiends and Havocs; the 1250 tradeoff is Seekers, and the 1500 tradeoff is removing Mantle of Gloom to field the Beast of Nurgle.",
+    "Every selected unit is sourced from a non-legacy public points table; no unit carries a Legacy/Legends marker."
+  ],
+  "transitions": [
+    {"from": "1000-H", "to": "1250-H", "remove_units": ["Seekers"], "add_units": ["Bloodthirster"], "add_enhancement": "Mantle of Gloom (Aura)", "purchases": [], "purchases_total": 0},
+    {"from": "1250-H", "to": "1500-H", "remove_enhancement": "Mantle of Gloom (Aura)", "add_units": ["Beast of Nurgle", "Bloodcrushers", "Skullmaster"], "purchases": ["Skullmaster"], "purchases_total": 1},
+    {"from": "1500-H", "to": "1750-H", "add_units": ["Seekers", "Bloodletters (second unit)", "Infernal Enrapturess"], "purchases": ["Infernal Enrapturess"], "purchases_total": 2},
+    {"from": "1750-H", "to": "2000-H", "remove_enhancement": "Fade to Darkness", "add_enhancement": "Leaping Shadows", "add_units": ["Chaos Terminator Squad", "Sorcerer in Terminator Armour"], "purchases": ["Chaos Terminator Squad"], "purchases_total": 3}
+  ],
+  "options": [
+    {
+      "id": "1000-H", "name": "Painted Warpfire Core", "battle_size": "1000 points", "points_limit": 1000, "points": 995, "warlord": "Bloodmaster",
+      "enhancements": [{"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"}
+      ],
+      "notes": "Painted core plus the six-Flamer package, Exalted Flamer and Nurglings."
+    },
+    {
+      "id": "1250-H", "name": "Bloodthirster Warpfire Spearhead", "battle_size": "1250 points", "points_limit": 1250, "points": 1250, "warlord": "Bloodthirster",
+      "enhancements": [
+        {"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"},
+        {"name": "Mantle of Gloom (Aura)", "points": 20, "bearer_id": "Bloodthirster"}
+      ],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"}
+      ],
+      "notes": "Keep the Exalted Flamer and add the owned Bloodthirster by removing Seekers; Mantle of Gloom makes the stage exactly 1250."
+    },
+    {
+      "id": "1500-H", "name": "Bloodthirster Monster and Crusher Spearhead", "battle_size": "1500 points", "points_limit": 1500, "points": 1490, "warlord": "Bloodthirster",
+      "enhancements": [{"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Beasts of Nurgle", "models": 1, "points": 80, "allegiance": "Nurgle", "repurposed_from": "Giant Chaos Spawn or Spined Chaos Beast"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"}
+      ],
+      "notes": "Repurpose the existing Spawn/Spined Beast model as a one-model Beasts of Nurgle unit, then add Bloodcrushers and purchased Skullmaster. Remove Mantle of Gloom; Nurglings, Fade to Darkness and the Exalted Flamer stay in the army for 1490 points."
+    },
+    {
+      "id": "1750-H", "name": "Current-Unit Bloodthirster Cohort", "battle_size": "1750 points", "points_limit": 1750, "points": 1745, "warlord": "Bloodthirster",
+      "enhancements": [{"name": "Fade to Darkness", "points": 30, "bearer_id": "Bloodmaster"}],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Infernal Enrapturess", "models": 1, "points": 60, "allegiance": "Slaanesh", "attached_to": "Daemonettes"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "unit_number": 2, "allegiance": "Khorne"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Beasts of Nurgle", "models": 1, "points": 80, "allegiance": "Nurgle", "repurposed_from": "Giant Chaos Spawn or Spined Chaos Beast"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"}
+      ],
+      "notes": "Restore Seekers and add the second Bloodletters unit and purchased Infernal Enrapturess. The Beast of Nurgle remains as the durable objective piece and the stage is 1745 points."
+    },
+    {
+      "id": "2000-H", "name": "Current-Unit Terminator-Supported Shadow Legion", "battle_size": "2000 points", "points_limit": 2000, "points": 1995, "warlord": "Bloodthirster",
+      "enhancements": [{"name": "Leaping Shadows", "points": 25, "bearer_id": "Bloodmaster"}],
+      "units": [
+        {"datasheet": "Daemonettes", "models": 10, "points": 100, "allegiance": "Slaanesh"},
+        {"datasheet": "Infernal Enrapturess", "models": 1, "points": 60, "allegiance": "Slaanesh", "attached_to": "Daemonettes"},
+        {"datasheet": "Flesh Hounds", "models": 10, "points": 150, "allegiance": "Khorne"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "allegiance": "Khorne"},
+        {"datasheet": "Bloodmaster", "models": 1, "points": 65, "allegiance": "Khorne", "id": "Bloodmaster", "attached_to": "Bloodletters"},
+        {"datasheet": "Bloodletters", "models": 10, "points": 110, "unit_number": 2, "allegiance": "Khorne"},
+        {"datasheet": "Fiends", "models": 3, "points": 90, "allegiance": "Slaanesh"},
+        {"datasheet": "Seekers", "models": 5, "points": 85, "allegiance": "Slaanesh"},
+        {"datasheet": "Havocs", "models": 5, "points": 125},
+        {"datasheet": "Flamers", "models": 6, "points": 130, "allegiance": "Tzeentch"},
+        {"datasheet": "Exalted Flamer", "models": 1, "points": 65, "allegiance": "Tzeentch", "attached_to": "Flamers"},
+        {"datasheet": "Nurglings", "models": 3, "points": 45, "allegiance": "Nurgle"},
+        {"datasheet": "Beasts of Nurgle", "models": 1, "points": 80, "allegiance": "Nurgle", "repurposed_from": "Giant Chaos Spawn or Spined Chaos Beast"},
+        {"datasheet": "Bloodthirster", "models": 1, "points": 320, "allegiance": "Khorne"},
+        {"datasheet": "Bloodcrushers", "models": 3, "points": 95, "allegiance": "Khorne"},
+        {"datasheet": "Skullmaster", "models": 1, "points": 85, "allegiance": "Khorne", "attached_to": "Bloodcrushers"},
+        {"datasheet": "Sorcerer in Terminator Armour", "models": 1, "points": 80, "faction": "Chaos Space Marines", "attached_to": "Chaos Terminator Squad"},
+        {"datasheet": "Chaos Terminator Squad", "models": 5, "points": 175, "faction": "Chaos Space Marines"}
+      ],
+      "notes": "Replace Fade to Darkness with Leaping Shadows and add the purchased 175-point Chaos Terminator Squad for the owned Sorcerer. The repurposed Beast of Nurgle remains, the isolated Flamer unit is gone, and the total is 1995 points."
+    }
+  ]
+}
