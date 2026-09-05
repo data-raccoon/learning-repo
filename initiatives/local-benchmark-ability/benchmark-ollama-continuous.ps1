@@ -260,7 +260,7 @@ while ($true) {
         $successfulSavesForCurrentModel = 0
 
         if ($null -eq $currentModelState) {
-            Write-Host 'All model/task cells are exhausted.'
+            Write-Host 'This run has no remaining eligible model/task cells; no global task status was changed.'
             break
         }
 
@@ -283,9 +283,29 @@ while ($true) {
     $invocations++
 
     Write-Host "Starting invocation $invocations for $($currentModelState.Model) on $taskName (items $nextIndex-$($nextIndex + $ItemsPerSave - 1))"
-    & $resolvedRunnerPath @runnerParameters
-    if (-not $?) {
-        Write-Warning "Invocation $invocations failed for $($currentModelState.Model) on task '$taskName'; marking this task exhausted and continuing."
+    $runnerOutput = @()
+    $runnerSucceeded = $true
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        # lm_eval writes normal progress and warning messages to stderr. Keep
+        # those messages capturable without treating them as child failure;
+        # the child's actual process exit code is authoritative here.
+        $ErrorActionPreference = 'Continue'
+        & $resolvedRunnerPath @runnerParameters 2>&1 | ForEach-Object { $runnerOutput += $_ }
+        $runnerSucceeded = $LASTEXITCODE -eq 0
+    }
+    catch {
+        $runnerOutput += $_
+        $runnerSucceeded = $false
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    $runnerOutput | ForEach-Object { Write-Host ([string]$_) }
+    $taskCompleted = @($runnerOutput | Where-Object { ([string]$_) -like '__BENCHMARK_TASK_COMPLETE__*' }).Count -gt 0
+
+    if (-not $runnerSucceeded) {
+        Write-Warning "Invocation $invocations failed for $($currentModelState.Model) on task '$taskName'; marking only this model/task cell exhausted for this run and continuing."
         $selectedTaskState.Exhausted = $true
         continue
     }
@@ -303,8 +323,17 @@ while ($true) {
     }
     $selectedTaskState.NextIndex = $nextIndex
 
+    if ($taskCompleted) {
+        if ($selectedTaskState.CompletedSet.Count -gt $previousDone) {
+            $successfulSavesForCurrentModel++
+        }
+        $selectedTaskState.Exhausted = $true
+        Write-Host "Completed $($currentModelState.Model) on $taskName; marking this model/task cell complete for this run and advancing to the next task/model."
+        continue
+    }
+
     if ($selectedTaskState.CompletedSet.Count -le $previousDone) {
-        Write-Warning "Invocation $invocations produced no new samples for $($currentModelState.Model) on task '$taskName'; marking this task exhausted."
+        Write-Warning "Invocation $invocations produced no new samples for $($currentModelState.Model) on task '$taskName'; marking only this model/task cell exhausted for this run."
         $selectedTaskState.Exhausted = $true
         continue
     }

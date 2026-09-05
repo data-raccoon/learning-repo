@@ -123,6 +123,12 @@ if ($taskNames.Count -eq 0) {
 }
 $Tasks = $taskNames -join ','
 
+$codeEvalTasks = @('humaneval_instruct', 'mbpp_instruct')
+$selectedCodeEvalTasks = @($taskNames | Where-Object { $codeEvalTasks -contains $_ })
+if ($selectedCodeEvalTasks.Count -gt 0 -and $env:OS -eq 'Windows_NT') {
+    throw "Tasks [$($selectedCodeEvalTasks -join ', ')] execute generated Python and are not supported by the Windows code-eval metric. Use initiatives/local-benchmark-ability/code-eval-sandbox-v2 for per-candidate Linux isolation."
+}
+
 if (($ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIndex -gt 0) -and $taskNames.Count -ne 1) {
     throw 'Save and resume mode currently require exactly one task in -Tasks.'
 }
@@ -162,6 +168,30 @@ function Get-CompletedSampleIds {
     return @($completedIds | ForEach-Object { [int]$_ })
 }
 
+function New-SampleArguments {
+    param(
+        [Parameter(Mandatory = $true)]
+        [object[]]$BaseArguments,
+        [Parameter(Mandatory = $true)]
+        [string]$TaskName,
+        [Parameter(Mandatory = $true)]
+        [int]$StartIndex,
+        [Parameter(Mandatory = $true)]
+        [int]$ChunkSize
+    )
+
+    $sampleIndices = @($StartIndex..($StartIndex + $ChunkSize - 1))
+    $sampleSpecObject = @{}
+    $sampleSpecObject[$TaskName] = $sampleIndices
+    $sampleSpec = $sampleSpecObject | ConvertTo-Json -Compress
+    # Windows PowerShell strips embedded JSON quotes when passing an
+    # argument to a native executable. Escape them for Python's argv
+    # parser so lm_eval receives valid JSON.
+    $sampleSpecForNative = $sampleSpec -replace '"', '\"'
+
+    return @($BaseArguments + @('--samples', $sampleSpecForNative))
+}
+
 try {
     $null = Invoke-RestMethod -Uri 'http://localhost:11434/api/tags' -Method Get -TimeoutSec 5
 }
@@ -180,6 +210,8 @@ if ($SmokeTest -and ($ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIn
     throw 'SmokeTest cannot be combined with save or resume mode.'
 }
 
+$previousPythonIoEncoding = $env:PYTHONIOENCODING
+$env:PYTHONIOENCODING = 'utf-8'
 Push-Location $HarnessPath
 try {
     foreach ($model in $Models) {
@@ -221,16 +253,10 @@ try {
             '--log_samples'
         )
 
+        $baseArguments = @($arguments)
+
         if ($chunkMode) {
-            $sampleIndices = @($effectiveStartIndex..($effectiveStartIndex + $effectiveChunkSize - 1))
-            $sampleSpecObject = @{}
-            $sampleSpecObject[$taskNames[0]] = $sampleIndices
-            $sampleSpec = $sampleSpecObject | ConvertTo-Json -Compress
-            # Windows PowerShell strips embedded JSON quotes when passing an
-            # argument to a native executable. Escape them for Python's argv
-            # parser so lm_eval receives valid JSON.
-            $sampleSpecForNative = $sampleSpec -replace '"', '\"'
-            $arguments += @('--samples', $sampleSpecForNative)
+            $arguments = @(New-SampleArguments -BaseArguments $baseArguments -TaskName $taskNames[0] -StartIndex $effectiveStartIndex -ChunkSize $effectiveChunkSize)
             Write-Host "Evaluating $model on $Tasks, items $effectiveStartIndex-$($effectiveStartIndex + $effectiveChunkSize - 1)"
         }
         elseif ($ItemsToEvaluate -gt 0) {
@@ -241,14 +267,67 @@ try {
             Write-Host "Evaluating $model on $Tasks"
         }
 
-        & $PythonExe @arguments
-        if ($LASTEXITCODE -ne 0) {
-            throw "Evaluation failed for $model with exit code $LASTEXITCODE"
+        $taskCompleted = $false
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            # lm_eval writes normal progress and warning messages to stderr.
+            # Capture them without turning them into terminating PowerShell
+            # errors; the Python process exit code is authoritative.
+            $ErrorActionPreference = 'Continue'
+            $evaluationOutput = @(& $PythonExe @arguments 2>&1)
+            $evaluationExitCode = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
+
+        if ($chunkMode -and $evaluationExitCode -ne 0) {
+            $evaluationText = $evaluationOutput | Out-String
+            if ($evaluationText -match 'Elements of --samples.*k=(\d+)') {
+                $datasetSize = [int]$Matches[1]
+
+                if ($effectiveStartIndex -ge $datasetSize) {
+                    $taskCompleted = $true
+                    $evaluationOutput = @()
+                    $evaluationExitCode = 0
+                    Write-Host "No work remains for $model on $($taskNames[0]); the task has $datasetSize items."
+                }
+                elseif ($effectiveStartIndex + $effectiveChunkSize -gt $datasetSize) {
+                    $effectiveChunkSize = $datasetSize - $effectiveStartIndex
+                    $arguments = @(New-SampleArguments -BaseArguments $baseArguments -TaskName $taskNames[0] -StartIndex $effectiveStartIndex -ChunkSize $effectiveChunkSize)
+                    Write-Host "Retrying $model on $Tasks with final partial chunk, items $effectiveStartIndex-$($datasetSize - 1)"
+                    $previousErrorActionPreference = $ErrorActionPreference
+                    try {
+                        $ErrorActionPreference = 'Continue'
+                        $evaluationOutput = @(& $PythonExe @arguments 2>&1)
+                        $evaluationExitCode = $LASTEXITCODE
+                    }
+                    finally {
+                        $ErrorActionPreference = $previousErrorActionPreference
+                    }
+                    if ($evaluationExitCode -eq 0) {
+                        $taskCompleted = $true
+                    }
+                }
+            }
+        }
+
+        $evaluationOutput | ForEach-Object { Write-Host ([string]$_) }
+        if ($evaluationExitCode -ne 0) {
+            throw "Evaluation failed for $model with exit code $evaluationExitCode"
+        }
+
+        if ($taskCompleted) {
+            # The continuous wrapper uses this marker to advance without
+            # launching another out-of-range chunk.
+            $global:LASTEXITCODE = 0
+            Write-Output "__BENCHMARK_TASK_COMPLETE__ task=$($taskNames[0]) model=$model"
         }
     }
 }
 finally {
     Pop-Location
+    $env:PYTHONIOENCODING = $previousPythonIoEncoding
 }
 
 Write-Host "Results saved under $resultsRoot"
