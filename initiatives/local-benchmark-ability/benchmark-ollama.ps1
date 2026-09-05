@@ -24,7 +24,8 @@ param(
     [Alias('OneExample')]
     [switch]$SaveEveryItem,
     [int]$MaxGenToks = 512,
-    [switch]$SmokeTest
+    [switch]$SmokeTest,
+    [switch]$Offline
 )
 
 $ErrorActionPreference = 'Stop'
@@ -211,9 +212,22 @@ if ($SmokeTest -and ($ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIn
 }
 
 $previousPythonIoEncoding = $env:PYTHONIOENCODING
-$env:PYTHONIOENCODING = 'utf-8'
+$previousHfDatasetsOffline = $env:HF_DATASETS_OFFLINE
+$previousHfHubOffline = $env:HF_HUB_OFFLINE
+$previousTqdmAscii = $env:TQDM_ASCII
 Push-Location $HarnessPath
 try {
+    $env:PYTHONIOENCODING = 'utf-8'
+    # Windows PowerShell can render tqdm's Unicode bar glyphs as mojibake.
+    # Keep the final lm_eval summary in UTF-8, but use a valid two-character
+    # ASCII progress bar charset (space for empty, # for full).
+    $env:TQDM_ASCII = ' #'
+    if ($Offline) {
+        $env:HF_DATASETS_OFFLINE = '1'
+        $env:HF_HUB_OFFLINE = '1'
+        Write-Host 'Hugging Face offline mode enabled; using local dataset caches only.'
+    }
+
     foreach ($model in $Models) {
         $slug = $model -replace '[:/]', '-'
         $outputPath = Join-Path $resultsRoot $slug
@@ -283,8 +297,9 @@ try {
 
         if ($chunkMode -and $evaluationExitCode -ne 0) {
             $evaluationText = $evaluationOutput | Out-String
-            if ($evaluationText -match 'Elements of --samples.*k=(\d+)') {
-                $datasetSize = [int]$Matches[1]
+            $sampleRangeMatch = [regex]::Match($evaluationText, 'Elements of --samples[\s\S]*?k=(\d+)')
+            if ($sampleRangeMatch.Success) {
+                $datasetSize = [int]$sampleRangeMatch.Groups[1].Value
 
                 if ($effectiveStartIndex -ge $datasetSize) {
                     $taskCompleted = $true
@@ -328,6 +343,24 @@ try {
 finally {
     Pop-Location
     $env:PYTHONIOENCODING = $previousPythonIoEncoding
+    if ($null -eq $previousHfDatasetsOffline) {
+        Remove-Item Env:HF_DATASETS_OFFLINE -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:HF_DATASETS_OFFLINE = $previousHfDatasetsOffline
+    }
+    if ($null -eq $previousHfHubOffline) {
+        Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:HF_HUB_OFFLINE = $previousHfHubOffline
+    }
+    if ($null -eq $previousTqdmAscii) {
+        Remove-Item Env:TQDM_ASCII -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:TQDM_ASCII = $previousTqdmAscii
+    }
 }
 
 Write-Host "Results saved under $resultsRoot"

@@ -18,7 +18,8 @@ param(
     [int]$MinimumSavesPerModelTurn = 1,
     [int]$MaxGenToks = 512,
     [Alias('DelaySeconds')]
-    [int]$DelayBetweenChunksSeconds = 0
+    [int]$DelayBetweenChunksSeconds = 0,
+    [switch]$Offline
 )
 
 $ErrorActionPreference = 'Stop'
@@ -136,6 +137,7 @@ $runnerParameters = @{
     PythonExe = $PythonExe
     MaxGenToks = $MaxGenToks
     ResumeFromSamples = $true
+    Offline = $Offline
 }
 
 $invocations = 0
