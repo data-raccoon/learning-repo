@@ -1,0 +1,8 @@
+group: scrolls
+task: scrolls_govreport
+class: !function scrolls_no_newline.GovReport
+generation_kwargs:
+  until:
+    - "</s>"
+  do_sample: false
+  temperature: 0.0

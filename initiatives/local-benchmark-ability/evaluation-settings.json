@@ -1,0 +1,9 @@
+{
+  "backend": "local-chat-completions",
+  "tokenized_requests": false,
+  "apply_chat_template": true,
+  "fewshot_as_multiturn": true,
+  "generation_kwargs": {"temperature": 0, "reasoning_effort": "none"},
+  "ollama_context_size": 32768,
+  "seeds": [0, 1234, 1234, 1234]
+}

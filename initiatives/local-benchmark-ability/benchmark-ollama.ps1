@@ -23,7 +23,8 @@ param(
     [switch]$ResumeFromSamples,
     [Alias('OneExample')]
     [switch]$SaveEveryItem,
-    [int]$MaxGenToks = 512,
+    [int]$MaxGenToks = 2048,
+    [int]$RequestTimeoutSeconds = 1200,
     [switch]$SmokeTest,
     [switch]$Offline
 )
@@ -31,7 +32,17 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $initiativeRoot = $PSScriptRoot
-$resultsRoot = Join-Path $initiativeRoot 'results'
+. (Join-Path $initiativeRoot 'benchmark-common.ps1')
+$taskOverridesPath = Join-Path $initiativeRoot 'task-overrides'
+$evaluationSettings = Get-Content -Raw -LiteralPath (Join-Path $initiativeRoot 'evaluation-settings.json') | ConvertFrom-Json
+$generationArguments = ($evaluationSettings.generation_kwargs.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ','
+$generationArguments = "$generationArguments,max_gen_toks=$MaxGenToks"
+$ollamaContextSize = [int]$evaluationSettings.ollama_context_size
+if ($RequestTimeoutSeconds -lt 1) {
+    throw 'RequestTimeoutSeconds must be greater than zero.'
+}
+$seedArguments = $evaluationSettings.seeds -join ','
+$tokenizedRequests = ([string]$evaluationSettings.tokenized_requests).ToLowerInvariant()
 $availableModels = @(
     'granite4.2:8b',
     'ornith-1.5:9b',
@@ -77,6 +88,10 @@ if (-not (Test-Path -LiteralPath $HarnessPath -PathType Container)) {
 
 if (-not (Test-Path -LiteralPath $PythonExe -PathType Leaf)) {
     throw "Python executable not found: $PythonExe"
+}
+
+if (-not (Test-Path -LiteralPath $taskOverridesPath -PathType Container)) {
+    throw "Task override directory not found: $taskOverridesPath"
 }
 
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
@@ -156,7 +171,8 @@ function Get-CompletedSampleIds {
 
             try {
                 $sample = $line | ConvertFrom-Json -ErrorAction Stop
-                if ($null -ne $sample.doc_id) {
+                $rawResponse = [string]$sample.resps[0][0]
+                if ($null -ne $sample.doc_id -and -not [string]::IsNullOrWhiteSpace($rawResponse)) {
                     $completedIds.Add([int]$sample.doc_id) | Out-Null
                 }
             }
@@ -193,14 +209,8 @@ function New-SampleArguments {
     return @($BaseArguments + @('--samples', $sampleSpecForNative))
 }
 
-try {
-    $null = Invoke-RestMethod -Uri 'http://localhost:11434/api/tags' -Method Get -TimeoutSec 5
-}
-catch {
-    throw "Ollama API is not reachable at http://localhost:11434: $($_.Exception.Message)"
-}
-
-New-Item -ItemType Directory -Path $resultsRoot -Force | Out-Null
+$resultsRoot = Get-BenchmarkResultsRoot -Root $initiativeRoot -HarnessPath $HarnessPath -PythonExe $PythonExe -MaxGenToks $MaxGenToks
+Write-Host "Configuration results: $resultsRoot"
 $env:OPENAI_API_KEY = 'ollama'
 
 if ($SmokeTest -and $ItemsToEvaluate -eq 0) {
@@ -215,9 +225,18 @@ $previousPythonIoEncoding = $env:PYTHONIOENCODING
 $previousHfDatasetsOffline = $env:HF_DATASETS_OFFLINE
 $previousHfHubOffline = $env:HF_HUB_OFFLINE
 $previousTqdmAscii = $env:TQDM_ASCII
+$previousOutputEncoding = $OutputEncoding
+$previousConsoleOutputEncoding = [Console]::OutputEncoding
 Push-Location $HarnessPath
 try {
     $env:PYTHONIOENCODING = 'utf-8'
+    # Windows PowerShell 5.1 decodes native stdout with the console code page.
+    # If that page is OEM 850, UTF-8 table glyphs such as ↑ and ± become
+    # mojibake (for example, "Ôåæ" and "┬▒"). Keep the captured
+    # lm_eval output in UTF-8 for both native-process decoding and rendering.
+    $utf8Encoding = [System.Text.UTF8Encoding]::new($false)
+    $OutputEncoding = $utf8Encoding
+    [Console]::OutputEncoding = $utf8Encoding
     # Windows PowerShell can render tqdm's Unicode bar glyphs as mojibake.
     # Keep the final lm_eval summary in UTF-8, but use a valid two-character
     # ASCII progress bar charset (space for empty, # for full).
@@ -228,10 +247,12 @@ try {
         Write-Host 'Hugging Face offline mode enabled; using local dataset caches only.'
     }
 
-    foreach ($model in $Models) {
-        $slug = $model -replace '[:/]', '-'
-        $outputPath = Join-Path $resultsRoot $slug
-        $modelArgs = "model=$model,base_url=http://localhost:11434/v1/chat/completions,tokenized_requests=False,num_concurrent=1,max_retries=3,timeout=120"
+    foreach ($sourceModel in $Models) {
+        $model = Ensure-BenchmarkContextModel -Model $sourceModel -ContextSize $ollamaContextSize
+        $outputPath = Get-BenchmarkModelPath -ResultsRoot $resultsRoot -Model $model
+        # Apply the shared generation policy through CLI gen_kwargs so every
+        # selected task uses the same explicit budget and no hidden reasoning.
+        $modelArgs = "model=$model,base_url=http://127.0.0.1:11434/v1/chat/completions,tokenized_requests=$tokenizedRequests,num_concurrent=1,max_retries=3,timeout=$requestTimeoutSeconds,max_gen_toks=$MaxGenToks"
 
         $chunkMode = $ResumeFromSamples -or $ItemsPerSave -gt 0 -or $StartItemIndex -gt 0
         $effectiveStartIndex = $StartItemIndex
@@ -257,15 +278,20 @@ try {
 
         $arguments = @(
             '-m', 'lm_eval', 'run',
-            '--model', 'local-chat-completions',
+            '--model', $evaluationSettings.backend,
             '--model_args', $modelArgs,
             '--tasks', $Tasks,
-            '--apply_chat_template',
+            '--include_path', $taskOverridesPath,
             '--batch_size', '1',
-            '--gen_kwargs', "temperature=0,max_gen_toks=$MaxGenToks",
+            '--gen_kwargs', $generationArguments,
+            '--seed', $seedArguments,
             '--output_path', $outputPath,
             '--log_samples'
         )
+        if ($evaluationSettings.apply_chat_template) {
+            $arguments += '--apply_chat_template'
+        }
+        $arguments += @('--fewshot_as_multiturn', ([string]$evaluationSettings.fewshot_as_multiturn).ToLowerInvariant())
 
         $baseArguments = @($arguments)
 
@@ -361,6 +387,8 @@ finally {
     else {
         $env:TQDM_ASCII = $previousTqdmAscii
     }
+    $OutputEncoding = $previousOutputEncoding
+    [Console]::OutputEncoding = $previousConsoleOutputEncoding
 }
 
 Write-Host "Results saved under $resultsRoot"

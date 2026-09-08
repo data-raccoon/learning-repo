@@ -16,7 +16,7 @@ param(
     [int]$ItemsPerSave = 1,
     [Alias('SavesPerModelTurn')]
     [int]$MinimumSavesPerModelTurn = 1,
-    [int]$MaxGenToks = 512,
+    [int]$MaxGenToks = 2048,
     [Alias('DelaySeconds')]
     [int]$DelayBetweenChunksSeconds = 0,
     [switch]$Offline
@@ -95,7 +95,11 @@ if ($taskNames.Count -eq 0) {
 $Tasks = $taskNames -join ','
 
 $resolvedRunnerPath = (Resolve-Path -LiteralPath $RunnerPath).Path
-$resultsRoot = Join-Path (Split-Path -Parent $resolvedRunnerPath) 'results'
+$runnerRoot = Split-Path -Parent $resolvedRunnerPath
+. (Join-Path $runnerRoot 'benchmark-common.ps1')
+$evaluationSettings = Get-Content -Raw -LiteralPath (Join-Path $runnerRoot 'evaluation-settings.json') | ConvertFrom-Json
+$ollamaContextSize = [int]$evaluationSettings.ollama_context_size
+$resultsRoot = Get-BenchmarkResultsRoot -Root $runnerRoot -HarnessPath $HarnessPath -PythonExe $PythonExe -MaxGenToks $MaxGenToks
 
 function Get-CompletedSampleIds {
     param(
@@ -119,7 +123,8 @@ function Get-CompletedSampleIds {
 
             try {
                 $sample = $line | ConvertFrom-Json -ErrorAction Stop
-                if ($null -ne $sample.doc_id) {
+                $rawResponse = [string]$sample.resps[0][0]
+                if ($null -ne $sample.doc_id -and -not [string]::IsNullOrWhiteSpace($rawResponse)) {
                     $completedIds.Add([int]$sample.doc_id) | Out-Null
                 }
             }
@@ -144,9 +149,12 @@ $invocations = 0
 $taskLabel = $taskNames -join ', '
 Write-Host "Continuous mode started for tasks [$taskLabel] with ItemsPerSave=$ItemsPerSave and MinimumSavesPerModelTurn=$MinimumSavesPerModelTurn. The scheduler stays with each selected model for at least the configured number of successful saves. Press Ctrl+C to stop after the current child invocation."
 
-$modelStates = @(foreach ($model in $Models) {
-    $slug = $model -replace '[:/]', '-'
-    $outputPath = Join-Path $resultsRoot $slug
+$contextModels = @($Models | ForEach-Object {
+    Ensure-BenchmarkContextModel -Model $_ -ContextSize $ollamaContextSize
+})
+$startupInventory = Get-BenchmarkInventory
+$modelStates = @(foreach ($model in $contextModels) {
+    $outputPath = Get-BenchmarkModelPath -ResultsRoot $resultsRoot -Model $model -Inventory $startupInventory
     $taskStates = @{}
 
     foreach ($taskName in $taskNames) {
@@ -277,6 +285,11 @@ while ($true) {
         continue
     }
 
+    $currentRoot = Get-BenchmarkResultsRoot -Root $runnerRoot -HarnessPath $HarnessPath -PythonExe $PythonExe -MaxGenToks $MaxGenToks
+    $currentPath = Get-BenchmarkModelPath -ResultsRoot $currentRoot -Model $currentModelState.Model
+    if ($currentPath -ne $currentModelState.OutputPath) {
+        throw 'Benchmark configuration or model changed during continuous evaluation. Restart the wrapper.'
+    }
     $taskName = $selectedTaskState.TaskName
     $nextIndex = $selectedTaskState.NextIndex
     $runnerParameters['ItemsPerSave'] = $ItemsPerSave

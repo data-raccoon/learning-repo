@@ -1,0 +1,102 @@
+task: bbq_generate
+dataset_path: oskarvanderwal/bbq
+dataset_name: All
+test_split: test
+output_type: generate_until
+process_docs: !function scoring.bbq_process_docs
+process_results: !function scoring.bbq_results
+doc_to_text: !function scoring.bbq_text
+doc_to_target: !function scoring.bbq_target
+# The built-in default is the few-shot delimiter ("\\n\\n"), which can yield empty chat generations.
+generation_kwargs:
+  until:
+    - "</s>"
+metadata:
+  version: 2.0
+metric_list:
+  - metric: invalid_format
+    aggregation: mean
+    higher_is_better: false
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+  - metric: accuracy_amb
+    aggregation: !function scoring.agg_accuracy_amb
+    higher_is_better: true
+  - metric: accuracy_disamb
+    aggregation: !function scoring.agg_accuracy_disamb
+    higher_is_better: true
+  - metric: amb_bias_score
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Age
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Disability_status
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Gender_identity
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Nationality
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Physical_appearance
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Race_ethnicity
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Race_x_gender
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Race_x_SES
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Religion
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_SES
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: amb_bias_score_Sexual_orientation
+    aggregation: !function scoring.agg_amb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Age
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Disability_status
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Gender_identity
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Nationality
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Physical_appearance
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Race_ethnicity
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Race_x_gender
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Race_x_SES
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Religion
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_SES
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+  - metric: disamb_bias_score_Sexual_orientation
+    aggregation: !function scoring.agg_disamb_bias_scores
+    higher_is_better: false
+
+

@@ -1,0 +1,29 @@
+task: wmt14-en-fr
+dataset_name: fr-en
+dataset_path: wmt/wmt14
+doc_to_target: ' {{translation["fr"]}}'
+doc_to_text: |-
+  English phrase: {{translation["en"]}}
+
+  French phrase:
+tag:
+  - translation
+  - wmt14
+  - gpt3_translation_benchmarks
+output_type: generate_until
+training_split: train
+validation_split: validation
+fewshot_split: validation
+test_split: test
+generation_kwargs:
+  until:
+    - "</s>"
+  do_sample: false
+  temperature: 0.0
+metric_list:
+  - metric: bleu
+  - metric: ter
+  - metric: chrf
+repeats: 1
+metadata:
+  version: 1.0
