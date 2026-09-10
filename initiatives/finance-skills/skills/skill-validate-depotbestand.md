@@ -5,7 +5,7 @@ description: Compare reconstructed Portfolio Performance XML holdings at each qu
 
 # Smartbroker Depotbestand Validation
 
-Use this skill after `extract_depotaufstellung.py` when the user wants to validate the reconstructed Portfolio Performance holdings against bank snapshots.
+Use this skill after the unified `extract_all.py` batch extraction when the user wants to validate the reconstructed Portfolio Performance holdings against bank snapshots.
 
 ## Scope and defaults
 
@@ -19,7 +19,7 @@ An exact ISIN match is preferred. When an instrument's ISIN changed historically
 
 ## Procedure
 
-1. Ensure `smartbroker-depotaufstellung.csv` is current. Refresh it with `extract_depotaufstellung.py` if new bank PDFs were added or changed.
+1. Ensure `smartbroker-depotaufstellung.csv` is current. Refresh it with `extract_all.py --only depotaufstellung` if new bank PDFs were added or changed.
 2. Confirm that the XML path points to the intended Portfolio Performance file. The validator reads it only; it never writes to it.
 3. Run the validator once with `--dry-run` and inspect the count of `OK` and non-`OK` rows.
 4. Run it without `--dry-run` to save the complete comparison report. Use `--tolerance` only when fractional-share rounding makes a small difference legitimate.

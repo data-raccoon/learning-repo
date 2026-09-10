@@ -22,19 +22,24 @@ PDF-Quellen und die Portfolio-XML bleiben außerhalb dieses Verzeichnisses. Die 
 
 ## Extrakte erzeugen
 
-Aus dem Repository-Stammverzeichnis:
+Für neue PDFs ist der Batchlauf der empfohlene Einstieg. Er scannt den Quellordner
+einmal, klassifiziert die Dokumente anhand ihres PDF-Inhalts und verteilt sie an
+die passenden flachen Parser unter scripts/finance_extract/parser_*.py.
+Verkaufsabrechnungen werden dabei sowohl als allgemeine Wertpapierabrechnung als
+auch als steuerlicher Verkaufsgewinn extrahiert, weil beide CSV-Ausgaben
+unterschiedliche Folgeprozesse versorgen.
 
-```powershell
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_wertpapierkauf.py --dry-run
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_wertpapierkauf.py
+    & "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_all.py --dry-run
+    & "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_all.py
 
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_wertpapiersplit.py
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_depotaufstellung.py
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_dividende.py
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_vorabpauschale.py
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_steuerbescheinigung.py
-& "$env:USERPROFILE\.venvs\all\Scripts\python.exe" initiatives\finance-skills\scripts\extract_verkaufsgewinn.py
-```
+separaten Einzel-Extractor-Befehle entfallen. Unbekannte PDFs werden gemeldet
+und nicht stillschweigend verworfen. Unveränderte erfolgreich geprüfte PDFs
+werden standardmäßig übersprungen. Mit --force werden alle PDFs erneut
+verarbeitet; --rebuild erzeugt Ausgaben und Batchstatus vollständig neu.
+Mit --only kann ein einzelner Dokumenttyp oder eine Teilmenge verarbeitet
+werden.
+
+Die Extrakte werden durch den Batchlauf unter data/extracts/ erzeugt.
 
 Die Extrakte werden unter `data/extracts/` und die Verarbeitungsstatus unter `data/state/` geschrieben. Jeder Extraktor unterstützt `--source-root`, `--output`, `--state` und `--dry-run`, soweit für den jeweiligen Dokumenttyp relevant.
 

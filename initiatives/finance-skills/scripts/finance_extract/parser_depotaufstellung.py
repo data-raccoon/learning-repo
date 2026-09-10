@@ -8,7 +8,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
-from extract_state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
+from .state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
 
 try:
     import pdfplumber
@@ -19,7 +19,7 @@ except ModuleNotFoundError as exc:
 DEFAULT_SOURCE_ROOT = Path(
     r"C:\Users\stevr\OneDrive\2 - Area\Finance\Smartbroker+ - Depot\Kontoauszüge Quartal & Jahr"
 )
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "extracts" / "smartbroker-depotaufstellung.csv"
 DEFAULT_STATE_CSV = PROJECT_ROOT / "data" / "state" / "smartbroker-depotaufstellung.processed.csv"
 
@@ -193,8 +193,8 @@ def parse_position(
     }
 
 
-def parse_statement(path: Path, source_root: Path) -> list[dict[str, str]] | None:
-    text = pdf_text(path)
+def parse_statement(path: Path, source_root: Path, text: str | None = None) -> list[dict[str, str]] | None:
+    text = pdf_text(path) if text is None else text
     metadata = report_metadata(text)
     if metadata is None:
         return None

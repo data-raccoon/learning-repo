@@ -8,7 +8,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
-from extract_state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
+from .state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
 
 try:
     import pdfplumber
@@ -17,7 +17,7 @@ except ModuleNotFoundError as exc:
 
 
 DEFAULT_SOURCE_ROOT = Path(r"C:\Users\stevr\OneDrive\2 - Area\Finance\Smartbroker+ - Depot")
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "extracts" / "smartbroker-dividende.csv"
 DEFAULT_STATE_CSV = PROJECT_ROOT / "data" / "state" / "smartbroker-dividende.processed.csv"
 
@@ -109,8 +109,8 @@ def table_amounts(label: str, text: str) -> list[Decimal]:
     return [german_number(value) for value in re.findall(rf"EUR\s+({NUMBER})", line, re.IGNORECASE)]
 
 
-def parse_dividend(path: Path, source_root: Path) -> dict[str, str] | None:
-    text = pdf_text(path)
+def parse_dividend(path: Path, source_root: Path, text: str | None = None) -> dict[str, str] | None:
+    text = pdf_text(path) if text is None else text
     if not re.search(r"Dividendenabrechnung", text, re.IGNORECASE):
         return None
 

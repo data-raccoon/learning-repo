@@ -38,7 +38,7 @@ Die normalen Ergebnisdateien liegen unter `data/extracts/`, die Verarbeitungszus
 
 ## 3. Wertpapierkäufe und -verkäufe
 
-Skript: `scripts/extract_wertpapierkauf.py`
+Batchlauf: `scripts/extract_all.py --only wertpapierabrechnung`
 
 Verarbeitet werden nur PDFs in Verzeichnissen, deren Name mit `Abrechnungen` endet, und nur Dokumente mit `Wertpapierabrechnung: Kauf` oder `Wertpapierabrechnung: Verkauf`.
 
@@ -62,7 +62,7 @@ Die Ausgabe `data/extracts/smartbroker-wertpapierkauf.csv` enthält unter andere
 
 ## 4. Wertpapiersplits
 
-Skript: `scripts/extract_wertpapiersplit.py`
+Batchlauf: `scripts/extract_all.py --only wertpapiersplit`
 
 Der Split-Extraktor verarbeitet `Buchungsanzeige Split`-Dokumente aus den Wertpapierereignis-PDFs. Er gibt aus:
 
@@ -81,7 +81,7 @@ Details zur Split-Normalisierung, zum Ex-Tag, zu doppelten Booking-Anzeigen und 
 
 ## 5. Quartals- und Jahres-Depotaufstellungen
 
-Skript: `scripts/extract_depotaufstellung.py`
+Batchlauf: `scripts/extract_all.py --only depotaufstellung`
 
 Der Extraktor verarbeitet PDFs aus `Kontoauszüge Quartal & Jahr`. Er erkennt:
 
@@ -121,7 +121,7 @@ Ein früherer dokumentierter Lauf ergab 236 von 236 übereinstimmende Vergleichs
 
 ## 7. Dividenden
 
-Skript: `scripts/extract_dividende.py`
+Batchlauf: `scripts/extract_all.py --only dividende`
 
 Verarbeitet werden nur PDFs mit `Dividendenabrechnung`.
 
@@ -149,13 +149,13 @@ Die Ergebnisdatei ist `data/extracts/smartbroker-dividende.csv`.
 
 ### Vorabpauschale
 
-Skript: `scripts/extract_vorabpauschale.py`
+Batchlauf: `scripts/extract_all.py --only vorabpauschale`
 
 Der Extraktor liefert die steuerlich relevanten Vorabpauschalen, Teilfreistellungsbeträge, Steuerbeträge sowie die Abrechnungs- und Kontoreferenzen. Die Datei ist `data/extracts/smartbroker-vorabpauschale.csv`.
 
 ### Steuerbescheinigung
 
-Skript: `scripts/extract_steuerbescheinigung.py`
+Batchlauf: `scripts/extract_all.py --only steuerbescheinigung`
 
 Die Jahressteuerbescheinigung wird als Kontrollquelle mit Jahreswerten für Kapitalerträge, Veräußerungsgewinne, Sparer-Pauschbetrag und einbehaltene Steuern extrahiert. Die Datei ist `data/extracts/smartbroker-steuerbescheinigung.csv`.
 
@@ -163,7 +163,7 @@ Sie überschreibt keine Ereignisdaten aus XML oder Einzelabrechnungen.
 
 ### Verkaufsgewinn
 
-Skript: `scripts/extract_verkaufsgewinn.py`
+Batchlauf: `scripts/extract_all.py --only verkaufsgewinn`
 
 Die Verkaufsgewinndatei verwendet die steuerlichen Gewinn-/Verlustangaben aus der Verkaufsabrechnung sowie die dort ausgewiesenen Anschaffungslots. Verkaufserlöse ohne belastbare steuerliche Gewinnangabe werden nicht geschätzt.
 

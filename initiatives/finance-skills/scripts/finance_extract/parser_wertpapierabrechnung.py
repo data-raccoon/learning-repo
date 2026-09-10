@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from decimal import Decimal
 from pathlib import Path
 
-from extract_state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
+from .state import change_kind, file_metadata, load_state, state_row, utc_now, write_state
 
 try:
     import pdfplumber
@@ -19,7 +19,7 @@ except ModuleNotFoundError as exc:
 
 DEFAULT_SOURCE_ROOT = Path(r"C:\Users\stevr\OneDrive\2 - Area\Finance\Smartbroker+ - Depot")
 DEFAULT_PORTFOLIO_XML = Path(r"C:\Users\stevr\OneDrive\Dokumente\Portfolio\Portfolio-AI.xml")
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "extracts" / "smartbroker-wertpapierkauf.csv"
 DEFAULT_STATE_CSV = PROJECT_ROOT / "data" / "state" / "smartbroker-wertpapierkauf.processed.csv"
 
@@ -74,8 +74,8 @@ def pdf_text(path: Path) -> str:
         return "\n".join(page.extract_text(x_tolerance=2, y_tolerance=3) or "" for page in pdf.pages)
 
 
-def parse_settlement(path: Path, source_root: Path) -> dict[str, str] | None:
-    text = pdf_text(path)
+def parse_settlement(path: Path, source_root: Path, text: str | None = None) -> dict[str, str] | None:
+    text = pdf_text(path) if text is None else text
     title = match(r"Wertpapierabrechnung:\s*(Kauf|Verkauf)", text, re.IGNORECASE)
     if not title:
         return None

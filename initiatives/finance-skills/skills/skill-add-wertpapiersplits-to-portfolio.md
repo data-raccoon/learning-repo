@@ -22,7 +22,7 @@ Use this skill when the user explicitly asks to transfer missing stock splits fr
 3. Run `scripts\materialize_wertpapiersplit_xml.py` without `--apply` and with `--adjust-history` for a complete dry-run. Use `--event-only` only when historical normalization is already handled separately or no historical position exists. If the quote series changes before the broker event date, pass one or more `--quote-cutover ISIN=YYYY-MM-DD` values.
 4. Review the dry-run output. It must identify the exact ISIN, normalized ratio, duplicate rows, historical transactions, and quote changes. Stop if the pre-split XML position does not match the broker's `old_quantity`.
 5. After explicit approval, rerun the same command with `--apply`. The script creates a unique backup, preserves the XML serialization, inserts the `STOCK_SPLIT` event, converts affected historical shares, and normalizes pre-split quotes only when their scale is unambiguous.
-6. Run `extract_wertpapiersplit.py --dry-run` again and require all corresponding rows to report `likely_existing_in_portfolio=JA`. Then run the depot validator and report the number of events, converted transactions, adjusted quotes, backup path, and skipped duplicates. Do not proceed with a separate CSV import into Portfolio Performance unless the user separately requests it.
+6. Run `extract_all.py --only wertpapiersplit --dry-run` again and require all corresponding rows to report `likely_existing_in_portfolio=JA`. Then run the depot validator and report the number of events, converted transactions, adjusted quotes, backup path, and skipped duplicates. Do not proceed with a separate CSV import into Portfolio Performance unless the user separately requests it.
 
 ## Safety stop conditions
 
@@ -30,4 +30,4 @@ Stop before writing if the CSV is missing, required split fields are incomplete,
 
 ## Existing implementation
 
-Use `initiatives\finance-skills\scripts\extract_wertpapiersplit.py` to produce or refresh the PDF extract and to verify the resulting XML reference status. Use `initiatives\finance-skills\scripts\materialize_wertpapiersplit_xml.py` for the controlled XML update. The historical `scripts\historie\repair_portfolio_xml_splits.py` remains limited to the documented legacy corrections and is not the new-split entry point.
+Use `initiatives\finance-skills\scripts\extract_all.py --only wertpapiersplit` to produce or refresh the PDF extract and to verify the resulting XML reference status. Use `initiatives\finance-skills\scripts\materialize_wertpapiersplit_xml.py` for the controlled XML update. The historical `scripts\historie\repair_portfolio_xml_splits.py` remains limited to the documented legacy corrections and is not the new-split entry point.
